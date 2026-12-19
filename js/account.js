@@ -129,8 +129,8 @@ function contactView(){const row=(ic,l,v,h)=>`<a class="crow2" href="${h}"><span
  f.onsubmit=async e=>{e.preventDefault();const bad=['name','email','message'].find(k=>!f[k].value.trim()||(k==='email'&&!/^\S+@\S+\.\S+$/.test(f[k].value)));if(bad){msg.textContent='Please fill in your '+bad+'.';f[bad].focus();return}
   const body=new URLSearchParams({'form-name':'contact',name:f.name.value,email:f.email.value,phone:f.phone.value,topic:f.topic.value,message:f.message.value,'bot-field':f['bot-field'].value}).toString();
   const btn=f.querySelector('.btn.pri');btn.disabled=true;msg.textContent='Sending…';
-  try{const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});if(!r.ok)throw 0;f.reset();f.topic.value='Question';msg.textContent='Thanks! Your message reached us — we reply by email.';toast('Message sent')}
-  catch(err){msg.innerHTML='Sending is not available here. Email us at <b>vibestudio404@gmail.com</b> or WhatsApp us — the links are on the right.'}
+  try{if(f['bot-field'].value)throw 0;if(CLOUD.on)await CLOUD.contact({name:f.name.value.trim(),email:f.email.value.trim(),phone:f.phone.value.trim(),topic:f.topic.value,message:f.message.value.trim()});else{const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});if(!r.ok)throw 0}f.reset();f.topic.value='Question';msg.textContent='Thanks! Your message reached us — we reply by email.';toast('Message sent')}
+  catch(err){msg.innerHTML=err&&/Too many/.test(err.message||'')?'Too many messages — please wait a few minutes.':'Sending did not work. Email us at <b>vibestudio404@gmail.com</b> or WhatsApp us — the links are on the right.'}
   btn.disabled=false}}
 /* ================= GO PRO ================= */
 function proView(){const credits=store.get('credits',0);
