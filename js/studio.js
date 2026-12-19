@@ -297,9 +297,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-vote],[dat
  else if(t.dataset.open||t.dataset.post){openPost(t.dataset.open||t.dataset.post)}
  else if(t.dataset.remix){const p=allPosts().find(q=>q.id===t.dataset.remix);if(!p)return;if(!canRemix(p)){toast('The author turned Remix off');return}if(isMobile()){toast('Remix opens in the Studio on a computer');return}if(p.db){CLOUD.remix(p);return}if(ST.scene&&ST.scene.length>1)store.set('sceneBackup',SCN.pack(ST.scene));closeModal();ST.scene=SCN.unpack(SCN.pack(p.objs));ST.remixOf=p.id;ST.title=p.title+' (remix)';toast('Remix opened — your last draft is kept as a backup');ST.sel=null;ST.multi=[];ST.view=null;ST.zoom=1;ST.pan=[0,0];location.hash='studio'}
  else if(t.hasAttribute('data-close')){closeModal()}
- else if(t.dataset.buy){toast('PayPal checkout opens here once the store is connected')}
+ else if(t.dataset.buy){toast('Payments open soon. Follow @vibe_studio1 for the launch.')}
  else if(t.id==='loginBtn'){if(S.user)location.hash='account';else requireAccount('Log in or create a free account.',()=>{})}
- else if(t.hasAttribute('data-buy-pro')||t.dataset.buyPack){toast('PayPal checkout connects with the backend')}
+ else if(t.hasAttribute('data-buy-pro')||t.dataset.buyPack){toast('Payments open soon. Follow @vibe_studio1 for the launch.')}
  else if(t.hasAttribute('data-challenge')){ST.scene=TEMPLATES.empty();ST.title='Challenge — One Courtyard';ST.view=null;setSel([])}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});

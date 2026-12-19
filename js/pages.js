@@ -16,7 +16,9 @@ const SITE_URL='https://claude.ai/artifact/T3GamFuaxHFRzNEFkKoCT9';
 const canRemix=p=>p.allowRemix!==false||(S.user&&p.author===S.user.handle);
 const saveMine=L=>store.set('mine',L.map(p=>{const q={...p};q.sc=q.sc||SCN.pack(q.objs||[]);delete q.objs;return q}));
 const S={route:'home',tab:'popular',range:'month',cat:'all',q:'',voted:store.get('voted',{}),followed:store.get('followed',{'@vibe_studio1':true,'@yara.design':true}),remote:[],mine:store.get('mine',[]).map(p=>{if(p.sc&&!p.objs)p.objs=SCN.unpack(p.sc);return p}),extraComments:store.get('cm',{})};
-const allPosts=()=>(CLOUD.on?S.remote:S.mine).concat(SEED);
+const SEEDS=()=>CLOUD.on?[]:SEED;
+const allPosts=()=>(CLOUD.on?S.remote:S.mine).concat(SEEDS());
+const likesOf=p=>p.likes!=null?p.likes:p.v.month;
 const fmt=n=>n>=1000?(n/1000).toFixed(1).replace('.0','')+'k':String(n);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s),app=$('#app');
@@ -46,15 +48,15 @@ function postCard(p){const on=!!S.voted[p.id],f=!!S.followed[p.author],n=p.v[S.t
  ${canRemix(p)?`<button class="btn sm no-m" style="margin-left:auto;background:var(--lilac)" data-remix="${p.id}">Remix</button>`:'<span class="lbl mute" style="margin-left:auto;font-size:10px" title="The author turned Remix off">REMIX OFF</span>'}</div></div></article>`}
 function hydratePosts(root){root.querySelectorAll('canvas[data-post]').forEach(cv=>{const p=allPosts().find(q=>q.id===cv.dataset.post);if(p)mountPost(cv,p)})}
 /* ================= HOME ================= */
-function home(){const top=SEED.slice().sort((a,b)=>b.v.month-a.v.month).slice(0,3);
+function home(){const top=allPosts().slice().sort((a,b)=>likesOf(b)-likesOf(a)).slice(0,3);
  app.innerHTML=`<div class="grid"><section class="wrap hero">
  <div><div class="lbl v">VIBE ISO — BY VIBE STUDIO</div><h1 style="margin-top:18px">BOXES IN.<br><span>BEAUTY OUT.</span></h1>
  <p>Isometric massing diagrams for your projects in minutes. No 3D skills needed — stack, style, shoot.</p>
  <a class="btn big no-m" href="#studio">BUILD →</a><a class="btn big desk" href="#feed">EXPLORE THE FEED →</a>
  <div class="desk mute" style="margin-top:16px;font-size:13px;font-weight:700">Building works on desktop — open VIBE ISO on your laptop.</div></div>
  <div class="fig"><canvas id="heroCv" width="1400" height="1000" role="img" aria-label="3D isometric house that looks toward your cursor"></canvas></div></section></div>
- <section class="wrap sec"><div class="sech"><h2>TRENDING <span class="v">NOW.</span></h2><span class="lbl mute">PICKED BY VIBE</span></div>
- <div class="tgrid">${top.map(postCard).join('')}</div><div style="display:flex;justify-content:center;margin-top:28px"><a class="btn dark" style="min-height:56px;padding:0 36px;letter-spacing:3px" href="#feed">SHOW MORE IN THE FEED →</a></div></section>
+ ${top.length?`<section class="wrap sec"><div class="sech"><h2>TRENDING <span class="v">NOW.</span></h2><span class="lbl mute">MOST LIKED</span></div>
+ <div class="tgrid">${top.map(postCard).join('')}</div><div style="display:flex;justify-content:center;margin-top:28px"><a class="btn dark" style="min-height:56px;padding:0 36px;letter-spacing:3px" href="#feed">SHOW MORE IN THE FEED →</a></div></section>`:''}
  <section class="wrap sec"><div class="sech"><h2>BEST-SELLING <span class="v">PACKS.</span></h2><span class="lbl mute">REVIT · CAD</span></div>
  <div class="tgrid">${PACKS.slice(0,4).map(packCard).join('')}</div><div style="display:flex;justify-content:center;margin-top:28px"><a class="btn" style="min-height:56px;padding:0 36px;letter-spacing:3px" href="#store">SEE ALL PACKS →</a></div></section>
  <section class="wrap sec"><div class="about"><div><div class="lbl" style="color:var(--lilac)">ABOUT</div><h2>MADE BY <span style="color:var(--lilac)">VIBE.</span></h2><p>Vibe Studio is an architecture, interior and 3D studio. VIBE ISO is the look we built for our own reels — now it's a free tool for students and architects to present their projects.</p></div>
@@ -70,16 +72,16 @@ function feed(){let list=allPosts();
  if(S.cat!=='all')list=list.filter(p=>(p.cat||'concepts')===S.cat);
  if(S.q){const q=S.q.toLowerCase();list=list.filter(p=>p.title.toLowerCase().includes(q)||p.author.toLowerCase().includes(q))}
  if(S.tab==='popular'||S.q)list=list.slice().sort((a,b)=>b.v[S.range]-a.v[S.range]);else list=list.filter(p=>S.followed[p.author]||S.mine.includes(p));
- const creators=[['@vibe_studio1','V','#6A3DF5','42 projects · 18k votes'],['@lina.arch','L','#C9B8FF','17 projects · 6.1k votes'],['@k.hassan','K','#FF5B3A','11 projects · 4.4k votes'],['@omar.studio','O','#E3D3BB','9 projects · 3.2k votes']];
+ const creators=CLOUD.on?(()=>{const m={};for(const p of S.remote){const c=m[p.author]||(m[p.author]=[p.author,p.init,p.av,0,0]);c[3]++;c[4]+=p.likes||0}return Object.values(m).sort((a,b)=>b[4]-a[4]||b[3]-a[3]).slice(0,4).map(([h,i,bg,n,l])=>[h,i,bg,n+(n===1?' project':' projects')+' · '+fmt(l)+(l===1?' like':' likes')])})():[['@vibe_studio1','V','#6A3DF5','42 projects · 18k votes'],['@lina.arch','L','#C9B8FF','17 projects · 6.1k votes'],['@k.hassan','K','#FF5B3A','11 projects · 4.4k votes'],['@omar.studio','O','#E3D3BB','9 projects · 3.2k votes']];
  const used=hdUsed();
  app.innerHTML=`<section class="wrap" style="padding-block:36px 10px"><div class="lbl v">01 — FEED</div><h1 style="font-size:clamp(48px,7vw,100px);letter-spacing:-.04em;margin-top:12px">STACK IT. <span class="v">SHOOT IT.</span></h1></section>
  <section class="wrap sec" style="padding-top:20px"><div class="flay"><div>
  <div class="bar"><div class="seg" role="tablist"><button class="${S.tab==='following'?'on':''}" data-tab="following">Following</button><button class="${S.tab==='popular'?'on':''}" data-tab="popular">Popular</button></div>
  ${S.tab==='popular'?`<div style="display:flex;gap:6px;flex-wrap:wrap">${[['today','TODAY'],['month','MONTH'],['year','YEAR']].map(([k,l])=>`<button class="chip ${S.range===k?'on':''}" data-range="${k}">${l}</button>`).join('')}</div>`:'<span class="lbl mute">NEWEST FROM PEOPLE YOU FOLLOW</span>'}</div>
  <div class="bar" style="margin-top:-6px"><div style="display:flex;gap:6px;flex-wrap:wrap">${[['all','All'],...CATS].map(([k,l])=>`<button class="chip ${S.cat===k?'on':''}" data-cat="${k}">${l}</button>`).join('')}</div><label style="position:relative;min-width:200px;flex:1;max-width:280px"><span style="position:absolute;left:-9999px">Search projects or people</span><input class="field" id="fq" value="${esc(S.q)}" placeholder="Search projects or @people" style="height:40px"></label></div>
- ${list.length?`<div class="fgrid">${list.map(postCard).join('')}</div>`:`<div class="panel">${S.q||S.cat!=='all'?'Nothing matches. Try another category or search.':'Follow people to fill this tab.'}</div>`}</div>
+ ${list.length?`<div class="fgrid">${list.map(postCard).join('')}</div>`:`<div class="panel">${S.q||S.cat!=='all'?'Nothing matches. Try another category or search.':S.tab==='following'?'Follow people to fill this tab.':'No projects yet. Be the first — <a href="#studio" style="font-weight:800;color:var(--violet)">build one in the Studio →</a>'}</div>`}</div>
  <aside class="side"><div class="panel chal"><div class="lbl" style="opacity:.85">WEEKLY CHALLENGE</div><h3>ONE COURTYARD.</h3><p style="margin:0 0 14px;font-size:14px">Max 6 boxes, one tree. Top voted gets featured on @vibe_studio1.</p><a class="btn" href="#challenge">SEE THE CHALLENGE →</a></div>
- <div class="panel"><div class="lbl" style="margin-bottom:8px">TOP CREATORS · MONTH</div>${creators.map(([h,i,bg,m])=>{const f=!!S.followed[h];return `<div class="crow"><span class="av" style="background:${bg}">${i}</span><div style="flex:1"><div style="font-weight:800;font-size:14px">${h}</div><div class="mute" style="font-size:12px;font-weight:600">${m}</div></div><button class="btn sm ${f?'on':''}" data-follow="${h}">${f?'Following':'Follow'}</button></div>`}).join('')}</div>
+ ${creators.length?`<div class="panel"><div class="lbl" style="margin-bottom:8px">TOP CREATORS</div>${creators.map(([h,i,bg,m])=>{const f=!!S.followed[h];return `<div class="crow"><span class="av" style="background:${bg}">${i}</span><div style="flex:1"><div style="font-weight:800;font-size:14px">${h}</div><div class="mute" style="font-size:12px;font-weight:600">${m}</div></div>${S.user&&S.user.handle===h?'':`<button class="btn sm ${f?'on':''}" data-follow="${h}">${f?'Following':'Follow'}</button>`}</div>`}).join('')}</div>`:''}
  <div class="panel no-m" style="background:var(--ink);color:var(--cream)"><div class="lbl" style="color:var(--lilac)">YOUR HD SHOTS TODAY</div><div style="font-size:46px;font-weight:900;letter-spacing:-2px">${2-used} / 2</div><div style="font-size:13px;color:#D8D2E6">left without watermark. Watermarked shots are always free.</div></div></aside></div></section>`;
  hydratePosts(app);
  app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;rerender()});
