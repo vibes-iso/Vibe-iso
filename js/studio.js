@@ -303,6 +303,5 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-vote],[dat
  else if(t.hasAttribute('data-challenge')){ST.scene=TEMPLATES.empty();ST.title='Challenge — One Courtyard';ST.view=null;setSel([])}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-if(CLOUD.on)document.querySelectorAll('nav.main a[data-r=challenge]').forEach(a=>a.insertAdjacentHTML('beforeend','<sup style="font-size:8px;margin-left:4px;letter-spacing:1px">SOON</sup>'));
 route();
 CLOUD.init();
