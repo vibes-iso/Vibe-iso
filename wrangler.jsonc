@@ -1,0 +1,6 @@
+{
+  // Cloudflare Workers static site: serves index.html, css/, js/
+  "name": "vibe-iso",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}
