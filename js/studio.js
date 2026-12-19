@@ -6,7 +6,7 @@ const LIB={shapes:[['Box','white',[4,4,3]],['Wall','coral',[6,.3,3.5]],['Wall + 
  assets:[['Label arrow','label',[0]],['Tree','tree',[1.2]],['Small tree','tree',[.7]],['Car','coral',[0],'car'],['Van','white',[0],'van'],['Bench','wood',[0],'bench'],['Pool','water',[0],'pool'],['Planter','concrete',[0],'planter'],['Round planter','concrete',[0],'roundPlanter'],['Umbrella','coral',[0],'umbrella'],['Street lamp','ink',[0],'lamp'],['Person','coral',[0],'person','pro'],['Pergola','wood',[0],'pergola','pro'],['Timbers','wood',[0],'timbers','pro'],['Fountain','concrete',[0],'fountain','pro'],['Rock','concrete',[0],'rock','pro'],['Slat fence','wood',[0],'slatFence','pro'],['Flag pole','coral',[0],'flag','pro'],['Tower crane','coral',[0],'crane','pro']]};
 const snap=v=>Math.round(v*2)/2;
 function commit(){ST.undo.push(JSON.stringify(ST.scene));if(ST.undo.length>60)ST.undo.shift();ST.redo=[]}
-function saveScene(){store.set('scene',SCN.pack(ST.scene));store.set('title',ST.title)}
+function saveScene(){store.set('scene',SCN.pack(ST.scene));store.set('title',ST.title);if(CLOUD.on)CLOUD.saveDraft()}
 function selObj(){return ST.scene.find(o=>o.id===ST.sel)}
 function selList(){const ids=ST.multi.length?ST.multi:(ST.sel?[ST.sel]:[]);return ST.scene.filter(o=>ids.includes(o.id))}
 function objName(o){return o.name||(o.type==='tree'?'Tree':o.type==='label'?'Label: '+(o.text||''):o.type==='cyl'?'Cylinder':MATNAME[o.mat]||'Box')}
@@ -291,11 +291,11 @@ function route(keep){ST.tool=null;ST.ghost=null;ST.phase=null;let h=(location.ha
  ({home,feed,studio,store:storeView,pro:proView,challenge:challengeView,contact:contactView,account:accountView,settings:settingsView})[S.route]();paintUser();if(!keep)scrollTo(0,0);if(pid&&!keep)setTimeout(()=>{if(allPosts().some(q=>q.id===pid))openPost(pid);else toast('This post was removed')},60)}
 addEventListener('hashchange',()=>{closeModal();route()});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-vote],[data-follow],[data-tab],[data-range],[data-open],[data-remix],[data-close],[data-buy],[data-buy-pro],[data-buy-pack],[data-challenge],#loginBtn,canvas[data-post]');if(!t)return;
- if(t.dataset.vote){S.voted[t.dataset.vote]=!S.voted[t.dataset.vote];store.set('voted',S.voted);rerender()}
- else if(t.dataset.follow){S.followed[t.dataset.follow]=!S.followed[t.dataset.follow];store.set('followed',S.followed);rerender()}
+ if(t.dataset.vote){const vp=allPosts().find(q=>q.id===t.dataset.vote);if(vp&&vp.db){CLOUD.toggleLike(vp);return}S.voted[t.dataset.vote]=!S.voted[t.dataset.vote];store.set('voted',S.voted);rerender()}
+ else if(t.dataset.follow){if(CLOUD.on){const fh=t.dataset.follow;CLOUD.toggleFollow(fh).then(done=>{if(!done){S.followed[fh]=!S.followed[fh];store.set('followed',S.followed);rerender()}});return}S.followed[t.dataset.follow]=!S.followed[t.dataset.follow];store.set('followed',S.followed);rerender()}
  else if(t.dataset.tab){S.tab=t.dataset.tab;rerender()}else if(t.dataset.range){S.range=t.dataset.range;rerender()}
  else if(t.dataset.open||t.dataset.post){openPost(t.dataset.open||t.dataset.post)}
- else if(t.dataset.remix){const p=allPosts().find(q=>q.id===t.dataset.remix);if(!p)return;if(!canRemix(p)){toast('The author turned Remix off');return}if(isMobile()){toast('Remix opens in the Studio on a computer');return}if(ST.scene&&ST.scene.length>1)store.set('sceneBackup',SCN.pack(ST.scene));closeModal();ST.scene=SCN.unpack(SCN.pack(p.objs));ST.remixOf=p.id;ST.title=p.title+' (remix)';toast('Remix opened — your last draft is kept as a backup');ST.sel=null;ST.multi=[];ST.view=null;ST.zoom=1;ST.pan=[0,0];location.hash='studio'}
+ else if(t.dataset.remix){const p=allPosts().find(q=>q.id===t.dataset.remix);if(!p)return;if(!canRemix(p)){toast('The author turned Remix off');return}if(isMobile()){toast('Remix opens in the Studio on a computer');return}if(p.db){CLOUD.remix(p);return}if(ST.scene&&ST.scene.length>1)store.set('sceneBackup',SCN.pack(ST.scene));closeModal();ST.scene=SCN.unpack(SCN.pack(p.objs));ST.remixOf=p.id;ST.title=p.title+' (remix)';toast('Remix opened — your last draft is kept as a backup');ST.sel=null;ST.multi=[];ST.view=null;ST.zoom=1;ST.pan=[0,0];location.hash='studio'}
  else if(t.hasAttribute('data-close')){closeModal()}
  else if(t.dataset.buy){toast('PayPal checkout opens here once the store is connected')}
  else if(t.id==='loginBtn'){if(S.user)location.hash='account';else requireAccount('Log in or create a free account.',()=>{})}
@@ -304,3 +304,4 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-vote],[dat
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 route();
+CLOUD.init();
