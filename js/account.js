@@ -24,7 +24,7 @@ const BADGES=[
  ['builder','■','BIG BUILDER','common','Build a scene with 50+ objects.',x=>x.objects>=50],
  ['face','●','NEW LOOK','common','Add a photo or an ISO avatar.',x=>x.photo]];
 function earnBadges(u){const mine=allPosts().filter(p=>p.author===u.handle),top=allPosts().slice().sort((a,b)=>likesOf(b)-likesOf(a)).slice(0,3),sc=SCN.load(store.get('scene',null));
- const x={owner:u.email===OWNER,wins:u.wins||(u.email===OWNER?1:0),trending:mine.some(p=>top.includes(p)),votes:mine.reduce((a,p)=>a+(p.v.year||0),0),projects:mine.length,since:u.since||'2026-12-07',objects:sc?sc.length:0,photo:!!u.photo};
+ const x={owner:u.email===OWNER,wins:u.wins||0,trending:mine.some(p=>top.includes(p)),votes:mine.reduce((a,p)=>a+(p.v.year||0),0),projects:mine.length,since:u.since||'2026-12-07',objects:sc?sc.length:0,photo:!!u.photo};
  const got=u.badges||(u.badges={}),today=new Date().toISOString().slice(0,10);let ch=false;for(const b of BADGES)if(b[5](x)&&!got[b[0]]){got[b[0]]=today;ch=true}if(ch)store.set('user',u);return got}
 function shownBadges(u){const got=earnBadges(u),ids=Object.keys(got);if(u.badgeMode==='pick')return (u.badgePick||[]).filter(k=>got[k]).slice(0,3);
  return ids.sort((a,b)=>{const A=BADGES.find(q=>q[0]===a),Bq=BADGES.find(q=>q[0]===b);return (TIER[Bq[3]].r-TIER[A[3]].r)||(got[b]>got[a]?1:got[b]<got[a]?-1:0)}).slice(0,3)}
