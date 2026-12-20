@@ -285,10 +285,10 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
 /* ================= ROUTER + EVENTS ================= */
 function closeModal(){$('#modal').classList.remove('open');$('#mbox').onclick=null;$('#mbox').oninput=null}
 function rerender(){const y=scrollY;route(true);scrollTo(0,y)}
-function route(keep){ST.tool=null;ST.ghost=null;ST.phase=null;let h=(location.hash||'#home').slice(1);const pid=h.startsWith('p/')?h.slice(2):null;if(pid)h='feed';S.route=['home','feed','studio','store','pro','challenge','contact','account','settings'].includes(h)?h:'home';if((S.route==='account'||S.route==='settings')&&!S.user){const want=S.route;S.route='home';setTimeout(()=>requireAccount('Log in to see your account.',()=>{location.hash=want}),50)}
- document.querySelectorAll('nav.main a').forEach(a=>a.classList.toggle('on',a.dataset.r===S.route));
+function route(keep){ST.tool=null;ST.ghost=null;ST.phase=null;let h=(location.hash||'#home').slice(1);const pid=h.startsWith('p/')?h.slice(2):null;if(pid)h='feed';if(h.startsWith('u/')){try{S.uview=decodeURIComponent(h.slice(2))}catch(e){S.uview=h.slice(2)}h='user'}S.route=['home','feed','studio','store','pro','challenge','contact','account','settings','user'].includes(h)?h:'home';if((S.route==='account'||S.route==='settings')&&!S.user){const want=S.route;S.route='home';setTimeout(()=>requireAccount('Log in to see your account.',()=>{location.hash=want}),50)}
+ document.querySelectorAll('nav.main a').forEach(a=>a.classList.toggle('on',a.dataset.r===(S.route==='user'?'feed':S.route)));if($('#modal').classList.contains('open'))closeModal();
  document.querySelector('footer.ft').style.display=S.route==='studio'&&!isMobile()?'none':'';
- ({home,feed,studio,store:storeView,pro:proView,challenge:challengeView,contact:contactView,account:accountView,settings:settingsView})[S.route]();paintUser();if(!keep)scrollTo(0,0);if(pid&&!keep)setTimeout(()=>{if(allPosts().some(q=>q.id===pid))openPost(pid);else toast('This post was removed')},60)}
+ ({home,feed,studio,store:storeView,pro:proView,challenge:challengeView,contact:contactView,account:accountView,settings:settingsView,user:userView})[S.route]();paintUser();if(!keep)scrollTo(0,0);if(pid&&!keep)setTimeout(()=>{if(allPosts().some(q=>q.id===pid))openPost(pid);else toast('This post was removed')},60)}
 addEventListener('hashchange',()=>{closeModal();route()});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-vote],[data-follow],[data-tab],[data-range],[data-open],[data-remix],[data-close],[data-buy],[data-buy-pro],[data-buy-pack],[data-challenge],#loginBtn,canvas[data-post]');if(!t)return;
  if(t.dataset.vote){const vp=allPosts().find(q=>q.id===t.dataset.vote);if(vp&&vp.db){CLOUD.toggleLike(vp);return}S.voted[t.dataset.vote]=!S.voted[t.dataset.vote];store.set('voted',S.voted);rerender()}
@@ -303,39 +303,3 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-vote],[dat
  else if(t.hasAttribute('data-challenge')){ST.scene=TEMPLATES.empty();ST.title='Challenge — One Courtyard';ST.view=null;setSel([])}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
-/* ================= INSTALL (Add to Home Screen) ================= */
-const A2HS=(()=>{let deferred=null;
- const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
- const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const mobile=()=>matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,screen.width)<900;
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;const b=document.querySelector('#a2hsGo');if(b)b.style.display=''});
- addEventListener('appinstalled',()=>{store.set('a2hs','installed');close()});
- const svg={share:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
-  plus:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
-  dots:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
-  phone:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M12 8v6M9 11l3 3 3-3"/></svg>'};
- const step=(n,ic,t)=>`<li style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1.5px dashed rgba(21,19,26,.18)"><b style="flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--cream);display:grid;place-items:center;font-size:13px">${n}</b><span style="flex:1;font-weight:600;font-size:15px;line-height:1.35">${t}</span><span style="flex:none;width:40px;height:40px;border:2px solid var(--ink);border-radius:10px;display:grid;place-items:center;background:var(--white);color:${n===2?'var(--violet)':'var(--ink)'}">${ic}</span></li>`;
- function close(){const el=document.getElementById('a2hs');if(el){el.style.transform='translateY(110%)';setTimeout(()=>el.remove(),260)}}
- function show(force){if(document.getElementById('a2hs'))return;
-  const steps=ios?step(1,svg.share,'Tap the <b>Share</b> button in Safari\u2019s bar.')+step(2,svg.plus,'Scroll down and tap <b>Add to Home Screen</b>.')+step(3,'<b style="font-size:13px">Add</b>','Tap <b>Add</b> — VIBE ISO is on your home screen.')
-   :step(1,svg.dots,'Tap the <b>⋮ menu</b> at the top right of Chrome.')+step(2,svg.phone,'Tap <b>Add to Home screen</b> or <b>Install app</b>.')+step(3,'<b style="font-size:12px">Install</b>','Tap <b>Install</b> — done.');
-  const el=document.createElement('div');el.id='a2hs';el.setAttribute('role','dialog');el.setAttribute('aria-label','Add VIBE ISO to your home screen');
-  el.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:var(--cream);border:2.5px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:16px 16px 12px;transform:translateY(110%);transition:transform .25s cubic-bezier(.2,.8,.2,1);max-width:480px;margin:0 auto';
-  el.innerHTML=`<button type="button" id="a2hsX" aria-label="Close" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--white);font-size:20px;line-height:1;font-weight:700;cursor:pointer">×</button>
-  <div style="display:flex;gap:12px;align-items:center;padding-right:40px"><img src="icons/icon-192.png" alt="" width="52" height="52" style="border-radius:13px;border:2px solid var(--ink);flex:none"><div><div style="font-weight:900;font-size:19px;letter-spacing:-.02em;line-height:1.1">Get VIBE ISO on your phone</div><div class="mute" style="font-size:13px;font-weight:600;margin-top:2px">Open it like an app — full screen, one tap away.</div></div></div>
-  <button type="button" class="btn pri" id="a2hsGo" style="display:${deferred?'':'none'};width:100%;margin-top:14px;min-height:50px">INSTALL VIBE ISO</button>
-  <ol style="list-style:none;margin:12px 0 0;padding:0">${steps}</ol>
-  ${ios&&!/Safari/.test(navigator.userAgent)||/CriOS|FxiOS/.test(navigator.userAgent)?'<div class="mute" style="font-size:12px;font-weight:600;margin-top:6px">Tip: works best in Safari.</div>':''}`;
-  document.body.appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.style.transform='none'));
-  el.querySelector('#a2hsX').onclick=()=>{store.set('a2hs',Date.now());close()};
-  el.querySelector('#a2hsGo').onclick=async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice;deferred=null;if(r&&r.outcome==='accepted'){store.set('a2hs','installed');close()}};
- }
- function init(){if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
-  if(!CLOUD.on&&!/[?&]a2hs=1/.test(location.search))return;if(standalone()||!mobile())return;
-  const st=store.get('a2hs',0);if(st==='installed'||(typeof st==='number'&&Date.now()-st<7*864e5))return;
-  setTimeout(()=>{if(!/#studio/.test(location.hash))show()},3500)}
- return{init,show};
-})();
-route();
-CLOUD.init();
-A2HS.init();
