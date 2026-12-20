@@ -59,3 +59,4 @@ const A2HS=(()=>{let deferred=null;
 route();
 CLOUD.init();
 A2HS.init();
+(()=>{const L=document.getElementById('ldr');if(!L)return;const t0=performance.now(),go=()=>{const wait=Math.max(0,700-(performance.now()-(window.__ldr0||t0)));setTimeout(()=>{L.classList.add('out');setTimeout(()=>L.remove(),400)},wait)};(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(go));setTimeout(go,4000)})();
