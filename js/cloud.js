@@ -56,7 +56,7 @@ const CLOUD=(()=>{
  // ---------- profile ----------
  const dataURLtoBlob=u=>{const [h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/data:([^;]+)/)||[,'image/jpeg'])[1]})};
  function syncProfile(u){if(!uid)return;clearTimeout(profT);profT=setTimeout(async()=>{
-  if(u.photo&&u.photo.startsWith('data:')){const blob=dataURLtoBlob(u.photo),ext=blob.type==='image/png'?'png':'jpg',path=uid+'/avatar-'+Date.now()+'.'+ext;
+  if(u.photo&&u.photo.startsWith('data:')){const blob=dataURLtoBlob(u.photo),ext=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg',path=uid+'/avatar-'+Date.now()+'.'+ext;
    const up=await sb.storage.from('avatars').upload(path,blob,{contentType:blob.type,cacheControl:'31536000'});if(up.error)toast('Photo upload failed: '+err(up.error));else{u.photo=sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;store.set('user',u)}}
   const P=u.privacy||{},O=u.offers||{},name=u.handle.slice(1).toLowerCase();
   const a=await sb.from('profiles').update({username:name,bio:u.bio||null,avatar_url:u.photo&&!u.photo.startsWith('data:')?u.photo:null,badge_mode:u.badgeMode==='pick'?'pick':'auto',badge_pick:(u.badgePick||[]).slice(0,3),remix_default:P.remix!==false,in_popular:P.popular!==false}).eq('id',uid);
