@@ -46,7 +46,7 @@ function accountView(){const u=S.user,pro=store.get('pro',false),credits=store.g
  <section class="wrap sec" style="padding-top:18px"><div class="acc-st">
   <div class="panel"><div class="lbl mute">PROJECTS</div><b>${mine.length}</b></div>
   <div class="panel"><div class="lbl mute">LIKES RECEIVED</div><b>${fmt(votes)}</b></div>
-  <button type="button" class="panel pbtn" id="accFers"><div class="lbl mute">FOLLOWERS</div><b id="accFersN">—</b></button>
+  <button type="button" class="panel pbtn" id="accFers"><div class="lbl mute">FOLLOWERS</div><b id="accFersN">${CLOUD.on?'<span class="sk" style="display:inline-block;width:48px;height:30px;vertical-align:middle"></span>':'—'}</b></button>
   <button type="button" class="panel pbtn" id="accFing"><div class="lbl mute">FOLLOWING</div><b id="accFingN">${Object.keys(S.followed).filter(k=>S.followed[k]).length}</b></button></div></section>
  <section class="wrap sec" style="padding-top:8px"><div><div class="sech"><h2 style="font-size:40px">MY <span class="v">PROJECTS.</span></h2><span class="lbl mute">${mine.length} PUBLISHED</span></div>
    ${draft?`<a class="panel" href="#studio" style="display:flex;align-items:center;gap:16px;margin-bottom:14px;text-decoration:none;color:inherit"><canvas id="draftCv" width="320" height="200" style="width:160px;height:100px;border:2px solid var(--ink);border-radius:12px;background:var(--white)"></canvas><span style="flex:1"><span class="lbl v">DRAFT IN STUDIO</span><b style="display:block;font-size:20px;margin-top:4px">${esc(ST.title||'Untitled')}</b><span class="mute" style="font-size:13px;font-weight:600">${nObj(draft)} objects · saved on this device</span></span><span class="btn sm">CONTINUE →</span></a>`:''}

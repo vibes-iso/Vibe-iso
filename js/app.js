@@ -59,4 +59,5 @@ const A2HS=(()=>{let deferred=null;
 route();
 CLOUD.init();
 A2HS.init();
-(()=>{const L=document.getElementById('ldr');if(!L)return;const t0=performance.now(),go=()=>{const wait=Math.max(0,700-(performance.now()-(window.__ldr0||t0)));setTimeout(()=>{L.classList.add('out');setTimeout(()=>L.remove(),400)},wait)};(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(go));setTimeout(go,4000)})();
+if(CLOUD.on)setTimeout(()=>{if(S.feedReady||document.getElementById('slowBar'))return;const b=document.createElement('div');b.id='slowBar';b.className='slow';b.setAttribute('role','status');b.innerHTML='Taking longer than usual… <button type="button" class="btn sm" style="min-height:34px">TRY AGAIN</button>';b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b)},8000);
+(()=>{const L=document.getElementById('ldr');if(!L)return;const t0=performance.now(),go=()=>{const wait=Math.max(0,300-(performance.now()-(window.__ldr0||t0)));setTimeout(()=>{L.classList.add('out');setTimeout(()=>L.remove(),400)},wait)};(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(go));setTimeout(go,4000)})();
