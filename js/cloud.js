@@ -20,14 +20,24 @@ const CLOUD=(()=>{
   const [lk,fl]=await Promise.all([sb.from('likes').select('post_id').eq('user_id',uid),sb.from('follows').select('following_id').eq('follower_id',uid)]);
   likes=new Set((lk.data||[]).map(r=>r.post_id));follows=new Set((fl.data||[]).map(r=>r.following_id));return S.user}
  // ---------- feed ----------
- async function loadFeed(){const {data,error}=await sb.from('feed').select('id,user_id,title,caption,category,mode,bg,allow_remix,remix_of,like_count,comment_count,remix_count,created_at,revision_id,username,avatar_url').order('created_at',{ascending:false}).limit(60);
+ const FEEDCOLS='id,user_id,title,caption,category,mode,bg,allow_remix,remix_of,like_count,comment_count,remix_count,created_at,revision_id,username,avatar_url',PAGE=12;let feedBusy=false,byUser=new Set();
+ // the feed loads 12 posts at a time; more load as the reader scrolls (loadMore)
+ async function loadFeed(){const {data,error}=await sb.from('feed').select(FEEDCOLS).order('created_at',{ascending:false}).limit(PAGE);
   if(error){S.feedReady=true;toast('Could not load the feed — check your connection');err(error);return}
-  const ids=[...new Set(data.map(r=>r.revision_id))];const rv=ids.length?await sb.from('revisions').select('id,scene').in('id',ids):{data:[]};const sc={};(rv.data||[]).forEach(r=>sc[r.id]=r.scene);
+  byUser=new Set();S.remote=await rows2posts(data);S.feedMore=data.length===PAGE;S.feedLast=data.length?data[data.length-1].created_at:null;S.feedReady=true;const sl=document.getElementById('slowBar');if(sl)sl.remove()}
+ async function loadMore(){if(feedBusy||!S.feedMore||!S.feedLast)return false;feedBusy=true;
+  try{const {data,error}=await sb.from('feed').select(FEEDCOLS).order('created_at',{ascending:false}).lt('created_at',S.feedLast).limit(PAGE);
+   if(error){S.feedMore=false;err(error);return false}merge(await rows2posts(data));S.feedMore=data.length===PAGE;if(data.length)S.feedLast=data[data.length-1].created_at;return true}finally{feedBusy=false}}
+ // all public posts of one person (profile and account pages), added to what is already loaded
+ async function postsOf(id){if(!id||byUser.has(id))return false;byUser.add(id);const {data,error}=await sb.from('feed').select(FEEDCOLS).eq('user_id',id).order('created_at',{ascending:false}).limit(60);if(error||!data){byUser.delete(id);return false}return merge(await rows2posts(data))>0}
+ function merge(add){const have=new Set(S.remote.map(p=>p.id));let n=0;for(const p of add)if(!have.has(p.id)){S.remote.push(p);n++}if(n)S.remote.sort((a,b)=>b.t-a.t);return n}
+ async function rows2posts(data){const ids=[...new Set(data.map(r=>r.revision_id))];const rv=ids.length?await sb.from('revisions').select('id,scene').in('id',ids):{data:[]};const sc={};(rv.data||[]).forEach(r=>sc[r.id]=r.scene);
+
   const day=864e5,now=Date.now();
-  S.remote=data.filter(r=>sc[r.revision_id]).map(r=>{handleToId['@'+r.username]=r.user_id;const age=now-new Date(r.created_at),n=r.like_count;return{id:r.id,db:true,uid:r.user_id,title:r.title,caption:r.caption||'',cat:r.category,allowRemix:r.allow_remix,remixOf:r.remix_of,
+  const out=data.filter(r=>sc[r.revision_id]).map(r=>{handleToId['@'+r.username]=r.user_id;const age=now-new Date(r.created_at),n=r.like_count;return{id:r.id,db:true,t:+new Date(r.created_at),uid:r.user_id,title:r.title,caption:r.caption||'',cat:r.category,allowRemix:r.allow_remix,remixOf:r.remix_of,
    author:'@'+r.username,init:r.username[0].toUpperCase(),av:hue(r.username),photo:r.avatar_url||'',mode:r.mode,bg:r.bg,sun:(sc[r.revision_id]||{}).sun,objs:SCN.unpack(sc[r.revision_id]),
    v:{today:age<day?n:0,month:age<30*day?n:0,year:age<365*day?n:0},likes:n,commentCount:r.comment_count,when:ago(r.created_at),comments:[]}});
-  for(const p of S.remote)S.voted[p.id]=likes.has(p.id);for(const [h,id] of Object.entries(handleToId))S.followed[h]=follows.has(id);S.feedReady=true;const sl=document.getElementById('slowBar');if(sl)sl.remove()}
+  for(const p of out)S.voted[p.id]=likes.has(p.id);for(const [h,id] of Object.entries(handleToId))S.followed[h]=follows.has(id);return out}
  async function toggleLike(p){if(!uid){requireAccount('Log in to vote.',()=>toggleLike(p));return}const had=likes.has(p.id);
   const q=had?sb.from('likes').delete().eq('user_id',uid).eq('post_id',p.id):sb.from('likes').insert({post_id:p.id});const {error}=await q;if(error){toast(err(error));return}
   had?likes.delete(p.id):likes.add(p.id);S.voted[p.id]=!had;const d=had?-1:1;for(const k in p.v)if(p.v[k]||!had)p.v[k]=Math.max(0,p.v[k]+d);rerender()}
@@ -80,7 +90,7 @@ const CLOUD=(()=>{
  async function counts(id){const {data,error}=await sb.rpc('follow_counts',{p_user:id});return (!error&&data&&data[0])||{followers:0,following:0}}
  async function followingOf(id){const {data,error}=await sb.rpc('following_list',{p_user:id});return error?[]:data||[]}
  async function myFollowers(){if(!uid)return [];const {data,error}=await sb.rpc('my_followers');return error?[]:data||[]}
- return{on,init,contact,profile,counts,followingOf,myFollowers,myId:()=>uid,toggleLike,toggleFollow,loadComments,comment,saveDraft,publish,remix,deletePost,syncProfile,deleteAccount,signUp,signIn,google,resetPassword,updatePassword,signOut,loadFeed,get uid(){return uid}}})();
+ return{on,init,contact,profile,counts,followingOf,myFollowers,myId:()=>uid,toggleLike,toggleFollow,loadComments,comment,saveDraft,publish,remix,deletePost,syncProfile,deleteAccount,signUp,signIn,google,resetPassword,updatePassword,signOut,loadFeed,loadMore,postsOf,get uid(){return uid}}})();
 function newPasswordSheet(){$('#mbox').innerHTML=`<div class="l" style="justify-content:center;background:var(--violet);color:var(--white)"><div class="lbl">VIBE ISO</div><h2 style="font-size:46px;letter-spacing:-2px">NEW<br><span style="color:var(--lilac)">PASSWORD.</span></h2></div>
  <form class="r" id="npF" style="gap:12px"><b style="font-size:20px">Choose a new password</b><label class="cf">NEW PASSWORD<input class="field" id="np1" type="password" minlength="8" autocomplete="new-password" required></label><label class="cf">REPEAT<input class="field" id="np2" type="password" autocomplete="new-password" required></label><button class="btn pri" style="min-height:52px">Save password</button></form>`;
  $('#modal').classList.add('open');$('#npF').onsubmit=async e=>{e.preventDefault();if($('#np1').value.length<8){toast('At least 8 characters');return}if($('#np1').value!==$('#np2').value){toast('The passwords don\u2019t match');return}
@@ -125,7 +135,7 @@ function userView(){const h=S.uview||'';if(S.user&&h===S.user.handle){location.r
  <div class="acc-st" style="margin-top:24px">${[['PROJECTS',loadingFeed()?'—':posts.length,'uP'],['LIKES',loadingFeed()?'—':likes,'uL'],['FOLLOWERS','—','uF'],['FOLLOWING','—','uG']].map(([l,v,id])=>`<${id==='uG'?'button type="button" class="panel pbtn" id="uGb"':'div class="panel"'}><div class="lbl">${l}</div><div id="${id}" style="font-weight:900;font-size:40px;letter-spacing:-.03em">${v==='—'&&CLOUD.on?'<span class="sk" style="display:inline-block;width:60px;height:34px;vertical-align:middle"></span>':typeof v==='number'?fmt(v):v}</div></${id==='uG'?'button':'div'}>`).join('')}</div></section>
  <section class="wrap sec"><div class="sech"><h2>PROJECTS<span class="v">.</span></h2></div>${loadingFeed()?skCards(3):posts.length?`<div class="fgrid">${posts.map(postCard).join('')}</div>`:'<div class="panel">No public projects yet.</div>'}</section>`;
  hydratePosts(app);
- if(CLOUD.on)CLOUD.profile(h).then(pr=>{if(S.route!=='user'||S.uview!==h)return;if(!pr){$('#uName').textContent='This account does not exist.';$('#uF').textContent='0';$('#uG').textContent='0';return}$('#uName').textContent='';
+ if(CLOUD.on)CLOUD.profile(h).then(pr=>{if(S.route!=='user'||S.uview!==h)return;if(pr)CLOUD.postsOf(pr.id).then(ch=>{if(ch&&S.route==='user'&&S.uview===h)rerender()});if(!pr){$('#uName').textContent='This account does not exist.';$('#uF').textContent='0';$('#uG').textContent='0';return}$('#uName').textContent='';
   if(pr.display_name)$('#uName').textContent=pr.display_name;if(pr.bio)$('#uBio').textContent=pr.bio;$('#uF').textContent=fmt(pr.followers||0);$('#uG').textContent=fmt(pr.following||0);$('#uGb').onclick=()=>peopleSheet(h+' follows',CLOUD.followingOf(pr.id));
   const ph=safeImg(pr.avatar_url);if(ph)$('#uAv').innerHTML=pAv({photo:ph,init:p0.init,av:p0.av},'width:96px;height:96px;font-size:44px;border:2px solid var(--ink);');
   const all=Array.isArray(pr.badges)?pr.badges:Object.keys(pr.badges||{}),pick=pr.badge_mode==='pick'&&Array.isArray(pr.badge_pick)?pr.badge_pick.filter(k=>all.includes(k)):all;
