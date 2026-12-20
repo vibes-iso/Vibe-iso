@@ -60,8 +60,8 @@ function home(){const top=allPosts().slice().sort((a,b)=>likesOf(b)-likesOf(a)).
  <div class="fig"><canvas id="heroCv" width="1400" height="1000" role="img" aria-label="3D isometric house that looks toward your cursor"></canvas></div></section></div>
  ${top.length?`<section class="wrap sec"><div class="sech"><h2>TRENDING <span class="v">NOW.</span></h2><span class="lbl mute">MOST LIKED</span></div>
  <div class="tgrid">${top.map(postCard).join('')}</div><div style="display:flex;justify-content:center;margin-top:28px"><a class="btn dark" style="min-height:56px;padding:0 36px;letter-spacing:3px" href="#feed">SHOW MORE IN THE FEED →</a></div></section>`:''}
- <section class="wrap sec"><div class="sech"><h2>${CLOUD.on?'PACKS <span class="v">SOON.</span>':'BEST-SELLING <span class="v">PACKS.</span>'}</h2><span class="lbl mute">REVIT · CAD</span></div>
- <div class="tgrid">${PACKS.slice(0,4).map(packCard).join('')}</div><div style="display:flex;justify-content:center;margin-top:28px"><a class="btn" style="min-height:56px;padding:0 36px;letter-spacing:3px" href="#store">SEE ALL PACKS →</a></div></section>
+ <section class="wrap sec"><div class="sech"><h2>${CLOUD.on?'PACKS <span class="v">SOON.</span>':'BEST-SELLING <span class="v">PACKS.</span>'}</h2><span class="lbl mute">REVIT · PHOTOSHOP · AUTOCAD</span></div>
+ <div class="tgrid">${[0,11,10,17].map(i=>packCard(PACKS[i],i)).join('')}</div><div style="display:flex;justify-content:center;margin-top:28px"><a class="btn" style="min-height:56px;padding:0 36px;letter-spacing:3px" href="#store">SEE ALL PACKS →</a></div></section>
  <section class="wrap sec"><div class="about"><div><div class="lbl" style="color:var(--lilac)">ABOUT</div><h2>MADE BY <span style="color:var(--lilac)">VIBE.</span></h2><p>Vibe Studio is an architecture, interior and 3D studio. VIBE ISO is the look we built for our own reels — now it's a free tool for students and architects to present their projects.</p></div>
  <div class="soc"><a class="btn" href="#contact" style="background:var(--violet);border-color:var(--ink);box-shadow:4px 4px 0 var(--lilac)"><span>QUESTION OR IDEA? WRITE TO US</span><span>→</span></a><a class="btn" href="https://www.instagram.com/vibe_studio1/"><span>INSTAGRAM</span><span>@vibe_studio1 →</span></a><a class="btn" href="https://www.youtube.com/@vibe_studio1"><span>YOUTUBE</span><span>@vibe_studio1 →</span></a><a class="btn" href="https://www.tiktok.com/@vibe_studio1"><span>TIKTOK</span><span>@vibe_studio1 →</span></a></div></div></section>`;
  hydratePosts(app);mountPacks(app);
@@ -90,11 +90,34 @@ function feed(){let list=allPosts();
  app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{S.cat=b.dataset.cat;rerender()});
  const fq=$('#fq');let ft;fq.oninput=()=>{clearTimeout(ft);ft=setTimeout(()=>{S.q=fq.value.trim();const pos=fq.selectionStart;rerender();const f2=$('#fq');f2.focus();f2.setSelectionRange(pos,pos)},250)}}
 /* ================= STORE ================= */
-const PACKS=[['Ultimate Revit Family Pack','1300+ Revit blocks','REVIT','villa','#6A3DF5'],['Revit Seating Pack','Sofas, chairs, benches','REVIT','stack','#F1ECE3'],['Revit Doors Pack','Interior + exterior doors','REVIT','tower','#C9B8FF'],['CAD Gym Pack','Equipment blocks','CAD','steps','#FBF9F5']];
-function packCard(k,i){return `<article class="card post"><canvas data-pack="${i}" role="img" aria-label="${k[0]} cover"></canvas><div class="pmeta"><span class="lbl" style="font-size:10px;border:1.5px solid var(--ink);border-radius:999px;padding:3px 8px">${k[2]}</span><h3 style="margin-top:10px">${k[0]}</h3><div class="mute" style="font-size:13px;font-weight:600">${k[1]}</div><div class="prow" style="justify-content:space-between">${CLOUD.on?'<span class="lbl v" style="font-size:11px">COMING SOON</span>':`<b style="font-size:20px">Price TBA</b><button class="btn pri sm" data-buy="${i}">Buy with PayPal</button>`}</div></div></article>`}
-function mountPacks(root){root.querySelectorAll('canvas[data-pack]').forEach(cv=>{const k=PACKS[cv.dataset.pack];mountPost(cv,{id:'pk',objs:TEMPLATES[k[3]](),bg:k[4],mode:'simple'})})}
+const COVER_BASE=location.hostname.endsWith('workers.dev')||/vibe-iso\./.test(location.hostname)?'covers/':'https://vibe-iso.vibestudio404.workers.dev/covers/';
+const PACKS=[
+['Ultimate Revit Pack','1,200+ families from every pack','REVIT','ultimate-pack','all bundle furniture'],
+['Beds Pack','37 beds','REVIT','beds-pack','bedroom furniture'],
+['Doors Pack','500+ doors','REVIT','doors-pack','door interior exterior'],
+['Kitchen Pack','67 families','REVIT','kitchen-pack','kitchen appliances cabinets'],
+['Seating Pack','420+ seats','REVIT','seating-pack','sofa chair furniture'],
+['Storage Pack','160+ units','REVIT','storage-pack','shelves cabinets furniture'],
+['Gym Pack','18 machines','REVIT','gym-revit-pack','fitness sport'],
+['Playground Pack','26 families','REVIT','playground-pack','park kids landscape'],
+['Railing Pack','17 railings','REVIT','railing-pack','balcony stairs'],
+['Cars Pack','19 vehicles','REVIT','cars-pack','vehicles parking'],
+['Gym Blocks','40+ AutoCAD blocks','AUTOCAD','gym-autocad-blocks','fitness sport cad dwg'],
+['Complete Brushes','110+ brushes · 5 sets','PHOTOSHOP','complete-brushes','all bundle'],
+['People Brushes','38 brushes','PHOTOSHOP','people-brushes','silhouettes human'],
+['Trees Brushes','25 brushes','PHOTOSHOP','trees-brushes','plants landscape'],
+['Clouds Brushes','16 brushes','PHOTOSHOP','clouds-brushes','sky'],
+['Light Brushes','12 brushes','PHOTOSHOP','light-brushes','lighting spot'],
+['Architecture Brushes','20 brushes','PHOTOSHOP','architecture-brushes','north arrow symbols'],
+['Landscape Park Kit','33 PNG + brush set','PHOTOSHOP','landscape-park-kit','park playground png']];
+const SWC={REVIT:'#6A3DF5',PHOTOSHOP:'#FF5B3A',AUTOCAD:'#15131A'};
+function packCard(k,i){return `<article class="card post" data-pk="${i}"><img src="${COVER_BASE}${k[3]}.webp" alt="${esc(k[0])} cover" loading="lazy" width="900" height="900" style="display:block;width:100%;aspect-ratio:1;object-fit:cover;border-bottom:2px solid var(--ink)"><div class="pmeta"><span class="lbl" style="font-size:10px;border:1.5px solid ${SWC[k[2]]};color:${SWC[k[2]]};border-radius:999px;padding:3px 8px">${k[2]}</span><h3 style="margin-top:10px">${esc(k[0])}</h3><div class="mute" style="font-size:13px;font-weight:600">${esc(k[1])}</div><div class="prow" style="justify-content:space-between">${CLOUD.on?'<span class="lbl v" style="font-size:11px">COMING SOON</span>':`<b style="font-size:20px">Price TBA</b><button class="btn pri sm" data-buy="${i}">Buy with PayPal</button>`}</div></div></article>`}
+function mountPacks(){}
 function storeView(){app.innerHTML=`<section class="wrap" style="padding-block:36px 10px"><div class="lbl v">STORE</div><h1 style="font-size:clamp(48px,7vw,100px);letter-spacing:-.04em;margin-top:12px">${CLOUD.on?'COMING <span class="v">SOON.</span>':'VIBE <span class="v">PACKS.</span>'}</h1><p class="mute" style="max-width:560px;font-weight:600">${CLOUD.on?'Revit and CAD packs made by Vibe Studio — opening soon. Here is a first look at what is coming.':'Revit and CAD packs made by Vibe Studio. Payment through PayPal; your download unlocks after the payment is confirmed.'}</p>${CLOUD.on?'<a class="btn" href="https://www.instagram.com/vibe_studio1/" style="margin-top:16px;min-height:52px;padding:0 24px;background:var(--white);color:var(--ink)">FOLLOW @VIBE_STUDIO1 →</a>':''}</section>
- <section class="wrap sec"><div class="sgrid">${PACKS.map(packCard).join('')}</div></section>`;
+ <section class="wrap sec"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px"><div id="pkCats" style="display:flex;gap:6px;flex-wrap:wrap">${['ALL','REVIT','PHOTOSHOP','AUTOCAD'].map(c=>`<button class="chip ${(S.pcat||'ALL')===c?'on':''}" data-pkc="${c}">${c==='ALL'?'All':c[0]+c.slice(1).toLowerCase().replace('autocad','AutoCAD')}</button>`).join('')}</div><input class="field" id="pkQ" type="search" placeholder="Search packs — doors, kitchen, trees…" value="${esc(S.pq||'')}" style="flex:1;min-width:200px;max-width:360px" aria-label="Search packs"></div><div class="sgrid" id="pkGrid"></div></section>`;
+ const draw=()=>{const q=(S.pq||'').trim().toLowerCase(),c=S.pcat||'ALL';const L=PACKS.map((k,i)=>[k,i]).filter(([k])=>(c==='ALL'||k[2]===c)&&(!q||(k[0]+' '+k[1]+' '+k[2]+' '+k[4]).toLowerCase().includes(q)));$('#pkGrid').innerHTML=L.length?L.map(([k,i])=>packCard(k,i)).join(''):'<div class="panel">No packs match that search.</div>'};draw();
+ app.querySelectorAll('[data-pkc]').forEach(b=>b.onclick=()=>{S.pcat=b.dataset.pkc;app.querySelectorAll('[data-pkc]').forEach(x=>x.classList.toggle('on',x===b));draw()});
+ $('#pkQ').oninput=e=>{S.pq=e.target.value;draw()};
  mountPacks(app)}
 /* ================= POST DETAIL ================= */
 function openPost(id){const p=allPosts().find(q=>q.id===id);if(!p)return;if(p.db&&!p._cl){p._cl=1;CLOUD.loadComments(p).then(()=>{if($('#modal').classList.contains('open')&&$('#bigCv'))openPost(id)})}const cm=p.comments.concat(S.extraComments[id]||[]);
