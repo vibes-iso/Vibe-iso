@@ -45,7 +45,7 @@ const CLOUD=(()=>{
   const {error}=await sb.from('projects').update({title:(ST.title||'Untitled').slice(0,60),scene:SCN.pack(ST.scene)}).eq('id',id);if(error){if(error.code==='PGRST116'){ST.projectId=null;store.set('projectId',null)}err(error)}},2500)}
  async function publish(o){const id=await ensureProject();if(!id)throw new Error('Could not save the project');const scene=Object.assign(SCN.pack(ST.scene),{sun:o.sun});
   await sb.from('projects').update({title:o.title,scene}).eq('id',id);
-  const rv=await sb.from('revisions').insert({project_id:id,scene,n_objects:ST.scene.filter(q=>q.type!=='label').length}).select('id').single();if(rv.error)throw rv.error;
+  const rv=await sb.from('revisions').insert({project_id:id,scene,n_objects:nObj(ST.scene)}).select('id').single();if(rv.error)throw rv.error;
   const ps=await sb.from('posts').insert({project_id:id,revision_id:rv.data.id,title:o.title,caption:o.caption||null,category:o.cat,mode:o.mode,bg:/^#[0-9a-f]{6}$/i.test(o.bg||'')?o.bg:'#F1ECE3',allow_remix:o.allowRemix,remix_of:o.remixOf&&/^[0-9a-f-]{36}$/.test(o.remixOf)?o.remixOf:null}).select('id').single();
   if(ps.error)throw ps.error;await loadFeed();return ps.data.id}
  async function remix(p){if(!uid){requireAccount('Log in to remix projects.',()=>remix(p));return}const {data,error}=await sb.rpc('remix_post',{p_post:p.id});if(error){toast(err(error));return}
