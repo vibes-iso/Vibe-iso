@@ -4,7 +4,7 @@ const SB_URL='https://diqktecyhdbsliakxfvg.supabase.co',SB_KEY='sb_publishable_v
 const CLOUD=(()=>{
  const want=(location.protocol==='https:'&&!/(^|\.)claude\.ai$|claudeusercontent|anthropic/.test(location.hostname))||/[?&]cloud=1/.test(location.search);
  const sb=want&&window.supabase&&window.supabase.createClient?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}):null;
- const on=!!sb;let uid=null,likes=new Set(),follows=new Set(),handleToId={},ready=null,draftT=0,profT=0;
+ const on=!!sb;let uid=null,likes=new Set(),likeBusy=new Set(),follows=new Set(),handleToId={},ready=null,draftT=0,profT=0;
  const err=(e,fallback)=>{const m=(e&&(e.message||e.error_description))||fallback||'Something went wrong';console.warn('[cloud]',e);return m};
  const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<60?'now':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'};
  const hue=s=>['#C9B8FF','#FF5B3A','#E3D3BB','#6A3DF5','#FBF9F5'][[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%5];
@@ -18,7 +18,7 @@ const CLOUD=(()=>{
    privacy:{public:true,popular:p.in_popular,remix:p.remix_default,phone:false},isoAv:old.isoAv,display:p.display_name||''};
   store.set('user',S.user);
   const [lk,fl]=await Promise.all([sb.from('likes').select('post_id').eq('user_id',uid),sb.from('follows').select('following_id').eq('follower_id',uid)]);
-  likes=new Set((lk.data||[]).map(r=>r.post_id));follows=new Set((fl.data||[]).map(r=>r.following_id));return S.user}
+  likes=new Set((lk.data||[]).map(r=>r.post_id));follows=new Set((fl.data||[]).map(r=>r.following_id));for(const p of S.remote)S.voted[p.id]=likes.has(p.id);return S.user}
  // ---------- feed ----------
  const FEEDCOLS='id,user_id,title,caption,category,mode,bg,allow_remix,remix_of,like_count,comment_count,remix_count,created_at,revision_id,username,avatar_url',PAGE=12;let feedBusy=false,byUser=new Set();
  // the feed loads 12 posts at a time; more load as the reader scrolls (loadMore)
@@ -38,9 +38,10 @@ const CLOUD=(()=>{
    author:'@'+r.username,init:r.username[0].toUpperCase(),av:hue(r.username),photo:r.avatar_url||'',mode:r.mode,bg:r.bg,sun:(sc[r.revision_id]||{}).sun,objs:SCN.unpack(sc[r.revision_id]),
    v:{today:age<day?n:0,month:age<30*day?n:0,year:age<365*day?n:0},likes:n,commentCount:r.comment_count,when:ago(r.created_at),comments:[]}});
   for(const p of out)S.voted[p.id]=likes.has(p.id);for(const [h,id] of Object.entries(handleToId))S.followed[h]=follows.has(id);return out}
- async function toggleLike(p){if(!uid){requireAccount('Log in to vote.',()=>toggleLike(p));return}const had=likes.has(p.id);
-  const q=had?sb.from('likes').delete().eq('user_id',uid).eq('post_id',p.id):sb.from('likes').insert({post_id:p.id});const {error}=await q;if(error){toast(err(error));return}
-  had?likes.delete(p.id):likes.add(p.id);S.voted[p.id]=!had;const d=had?-1:1;for(const k in p.v)if(p.v[k]||!had)p.v[k]=Math.max(0,p.v[k]+d);rerender()}
+ async function toggleLike(p){if(!uid){requireAccount('Log in to vote.',()=>toggleLike(p));return}if(likeBusy.has(p.id))return;likeBusy.add(p.id);const had=likes.has(p.id)||!!S.voted[p.id];
+  try{const q=had?sb.from('likes').delete().eq('user_id',uid).eq('post_id',p.id):sb.from('likes').insert({post_id:p.id});const {error}=await q;
+  if(error&&error.code==='23505'){likes.add(p.id);S.voted[p.id]=true;rerender();return}if(error){toast(err(error));return}
+  had?likes.delete(p.id):likes.add(p.id);S.voted[p.id]=!had;const d=had?-1:1;for(const k in p.v)if(p.v[k]||!had)p.v[k]=Math.max(0,p.v[k]+d);p.likes=Math.max(0,(p.likes||0)+d);rerender()}finally{likeBusy.delete(p.id)}}
  async function toggleFollow(h){const id=handleToId[h];if(!id)return false;if(!uid){requireAccount('Log in to follow people.',()=>toggleFollow(h));return true}if(id===uid){toast('That\u2019s you');return true}
   const had=follows.has(id),{error}=had?await sb.from('follows').delete().eq('follower_id',uid).eq('following_id',id):await sb.from('follows').insert({following_id:id});
   if(error){toast(err(error));return true}had?follows.delete(id):follows.add(id);S.followed[h]=!had;rerender();return true}
@@ -83,7 +84,7 @@ const CLOUD=(()=>{
  async function updatePassword(pw){const {error}=await sb.auth.updateUser({password:pw});if(error)throw error}
  async function signOut(){await sb.auth.signOut();uid=null;likes=new Set();follows=new Set();S.user=null;store.set('user',null);store.set('pro',false);store.set('projectId',null)}
  function init(){if(!on)return Promise.resolve();S.followed={};
-  sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>newPasswordSheet(),300);else if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(async()=>{if(ev==='SIGNED_IN'){const hi=store.get('oauthHi',0);if(hi&&Date.now()-hi<6e5){store.set('oauthHi',0);SFX.welcome()}}await loadUser();await loadFeed();paintUser();rerender()},0)});
+  sb.auth.onAuthStateChange((ev,ses)=>{const nu=ses&&ses.user?ses.user.id:null;if(ev==='PASSWORD_RECOVERY')setTimeout(()=>newPasswordSheet(),300);else if(ev==='SIGNED_OUT'||(ev==='SIGNED_IN'&&nu!==uid))setTimeout(async()=>{if(ev==='SIGNED_IN'){const hi=store.get('oauthHi',0);if(hi&&Date.now()-hi<6e5){store.set('oauthHi',0);SFX.welcome()}}await loadUser();await loadFeed();paintUser();rerender()},0)});
   ready=(async()=>{try{await loadUser()}catch(e){err(e)}try{await loadFeed()}catch(e){err(e)}paintUser();rerender()})();return ready}
  async function contact(o){const {error}=await sb.from('contact_messages').insert({name:o.name.slice(0,80),email:o.email.slice(0,160),phone:(o.phone||'').slice(0,30)||null,topic:o.topic,message:o.message.slice(0,4000)});if(error)throw error}
  async function profile(handle){const name=String(handle).replace(/^@/,'');const {data,error}=await sb.from('profiles').select('id,username,display_name,avatar_url,bio,badge_mode,badge_pick,badges,created_at').eq('username',name).maybeSingle();if(error||!data)return null;handleToId['@'+data.username]=data.id;const c=await counts(data.id);return {...data,followers:c.followers,following:c.following}}

@@ -36,7 +36,7 @@ const OWNER='vibestudio404@gmail.com',CC=[["+966","SA"],["+971","AE"],["+962","J
 function signIn(h,email,via){const own=email===OWNER;S.user={handle:own?'@vibe_studio1':'@'+(h.replace(/^@/,'').replace(/[^\w.]/g,'').slice(0,24)||'you'),email:email||'',via:via||'email',since:new Date().toISOString().slice(0,10),pro:own,bio:own?'Architecture · Interior · 3D. We made VIBE ISO.':''};if(own){store.set('pro',true);store.set('proSince',S.user.since)}store.set('user',S.user);paintUser()}
 function paintUser(){const b=$('#loginBtn');if(b)b.innerHTML=S.user?esc(S.user.handle)+(store.get('pro',false)?' <span class="pchip">PRO</span>':''):'LOG IN'}
 /* ================= CONTACT ================= */
-function accountView(){const u=S.user,pro=store.get('pro',false),credits=store.get('credits',0),mine=allPosts().filter(p=>p.author===u.handle),votes=mine.reduce((a,p)=>a+(p.v.year||0)+(S.voted[p.id]?1:0),0),hdLeft=pro?'∞':Math.max(0,2-hdUsed());
+function accountView(){const u=S.user,pro=store.get('pro',false),credits=store.get('credits',0),mine=allPosts().filter(p=>p.author===u.handle),votes=mine.reduce((a,p)=>a+(p.v.year||0)+(S.voted[p.id]&&!p.db?1:0),0),hdLeft=pro?'∞':Math.max(0,2-hdUsed());
  const draft=SCN.load(store.get('scene',null));
  app.innerHTML=`<section class="wrap" style="padding-block:36px 10px"><div class="lbl v">YOUR ACCOUNT</div>
  <div style="display:flex;align-items:center;gap:22px;margin-top:16px;flex-wrap:wrap">${avHTML(u,96,pro)}
