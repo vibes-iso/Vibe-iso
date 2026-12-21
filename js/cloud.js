@@ -78,12 +78,12 @@ const CLOUD=(()=>{
  async function signUp(email,password,username,phone,wa,em){const {data,error}=await sb.auth.signUp({email,password,options:{data:{username},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
   if(!data.session)return 'confirm';await loadUser();if(phone)S.user.phone=phone;S.user.offers={wa:!!(wa&&phone),email:em!==false,at:new Date().toISOString().slice(0,10)};syncProfile(S.user);return 'ok'}
  async function signIn(email,password){const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await loadUser();await loadFeed();return 'ok'}
- async function google(){const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.hash}});if(error)throw error}
+ async function google(){store.set('oauthHi',Date.now());const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.hash}});if(error)throw error}
  async function resetPassword(email){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error}
  async function updatePassword(pw){const {error}=await sb.auth.updateUser({password:pw});if(error)throw error}
  async function signOut(){await sb.auth.signOut();uid=null;likes=new Set();follows=new Set();S.user=null;store.set('user',null);store.set('pro',false);store.set('projectId',null)}
  function init(){if(!on)return Promise.resolve();S.followed={};
-  sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>newPasswordSheet(),300);else if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(async()=>{await loadUser();await loadFeed();paintUser();rerender()},0)});
+  sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>newPasswordSheet(),300);else if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(async()=>{if(ev==='SIGNED_IN'){const hi=store.get('oauthHi',0);if(hi&&Date.now()-hi<6e5){store.set('oauthHi',0);SFX.welcome()}}await loadUser();await loadFeed();paintUser();rerender()},0)});
   ready=(async()=>{try{await loadUser()}catch(e){err(e)}try{await loadFeed()}catch(e){err(e)}paintUser();rerender()})();return ready}
  async function contact(o){const {error}=await sb.from('contact_messages').insert({name:o.name.slice(0,80),email:o.email.slice(0,160),phone:(o.phone||'').slice(0,30)||null,topic:o.topic,message:o.message.slice(0,4000)});if(error)throw error}
  async function profile(handle){const name=String(handle).replace(/^@/,'');const {data,error}=await sb.from('profiles').select('id,username,display_name,avatar_url,bio,badge_mode,badge_pick,badges,created_at').eq('username',name).maybeSingle();if(error||!data)return null;handleToId['@'+data.username]=data.id;const c=await counts(data.id);return {...data,followers:c.followers,following:c.following}}
@@ -115,8 +115,8 @@ function cloudAuthSheet(msg,cb,mode='signup'){const G=`<svg width="20" height="2
  $('#auF').onsubmit=async e=>{e.preventDefault();const em=$('#auE').value.trim().toLowerCase();busy(true);$('#auMsg').textContent='';
   try{if(fg){await CLOUD.resetPassword(em);$('#auMsg').textContent='If that email has an account, a reset link is on its way.'}
    else if(up){const h=$('#auH').value.trim().toLowerCase(),ph=$('#suP').value.replace(/\D/g,'').replace(/^0+/,'');const r=await CLOUD.signUp(em,$('#auP').value,h,ph?$('#suC').value+' '+ph:'',$('#suW').checked,$('#suEm').checked);
-    if(r==='confirm'){$('#auMsg').textContent='Check your inbox and click the link to confirm your email, then log in.';busy(false);return}closeModal();toast('Welcome, '+S.user.handle);cb()}
-   else{await CLOUD.signIn(em,$('#auP').value);closeModal();toast('Welcome back, '+S.user.handle);cb()}}
+    if(r==='confirm'){$('#auMsg').textContent='Check your inbox and click the link to confirm your email, then log in.';busy(false);return}closeModal();SFX.welcome();toast('Welcome, '+S.user.handle);cb()}
+   else{await CLOUD.signIn(em,$('#auP').value);closeModal();SFX.welcome();toast('Welcome back, '+S.user.handle);cb()}}
   catch(x){const m=x.message||'';$('#auMsg').textContent=/Invalid login/i.test(m)?'Wrong email or password.':/already registered/i.test(m)?'That email already has an account — log in instead.':/not confirmed/i.test(m)?'Confirm your email first (check your inbox).':/rate limit/i.test(m)?'Too many tries — wait a few minutes.':/not authorized/i.test(m)?'Email sign-up is being set up — use Continue with Google for now.':m;$('#auMsg').style.color='var(--coral)'}
   busy(false)}}
 /* ================= PUBLIC PROFILE ================= */

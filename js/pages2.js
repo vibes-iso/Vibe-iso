@@ -18,6 +18,8 @@ const SFX=(()=>{let AC,M;const on=()=>store.get('sfx',true);
   like(){tone(660,{d:.07,v:.35,to:990,dt:.05});tone(1320,{t:.06,d:.12,v:.22})},
   follow(){tone(587,{type:'triangle',d:.08,v:.3});tone(880,{t:.07,type:'triangle',d:.12,v:.28})},
   publish(){[523,659,784,1046].forEach((f,i)=>tone(f,{t:i*.075,type:'triangle',d:.22-i*.02,v:.3}));noise({t:.3,d:.25,v:.06,f:6000,q:.5,type:'highpass'})},
+  welcome(){[392,494,587,784].forEach((f,i)=>tone(f,{t:i*.06,d:.3,v:.2}));tone(1175,{t:.24,type:'triangle',d:.35,v:.12})},
+  cash(){clack(0,.6,[[2400,12,1.5],[4800,10,1]]);[2093,2637,3136].forEach((f,i)=>tone(f,{t:.06+i*.03,d:.35,v:.12}));noise({t:.06,d:.35,v:.05,f:9000,q:.5,type:'highpass'})},
   error(){tone(220,{type:'square',d:.07,v:.12,hp:200});tone(196,{t:.09,type:'square',d:.1,v:.12,hp:200})}};
  const api={on,toggle(){store.set('sfx',!on());if(on())FX.pop();return on()}};
  for(const k in FX)api[k]=(...a)=>{if(!on())return;try{if(ac())FX[k](...a)}catch(e){}};
