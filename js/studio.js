@@ -33,7 +33,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
  <section class="vp grid" id="vp" aria-label="Viewport"><canvas id="vc"></canvas>
   <div class="vtool cube" style="padding:8px"><canvas id="cubeCv" width="280" height="280" style="width:140px;height:140px;cursor:grab;touch-action:none" role="img" aria-label="View cube: click a face, edge or corner to snap; drag to orbit"></canvas></div>
   <div class="vtool" style="top:14px;left:50%;transform:translateX(-50%)"><div class="seg" role="radiogroup" aria-label="Render style">${[['simple','SIMPLE'],['shadow','SHADOW'],['wire','WIREFRAME']].map(([k,l])=>`<button data-mode="${k}" class="${ST.mode===k?'on':''}">${l}</button>`).join('')}</div></div>
-  <div class="vtool" style="top:14px;right:14px">${ib('undoB','Undo (Ctrl+Z)',IC.undo)}${ib('redoB','Redo (Ctrl+Y)',IC.redo)}<button class="ico" id="keysB" aria-label="Keyboard shortcuts" title="Shortcuts (?)" style="font-weight:900">?</button><button class="btn pri" id="shotB">Snapshot</button></div>
+  <div class="vtool" style="top:14px;right:14px">${ib('undoB','Undo (Ctrl+Z)',IC.undo)}${ib('redoB','Redo (Ctrl+Y)',IC.redo)}<button class="ico" id="sfxB" aria-label="Sound effects" aria-pressed="${SFX.on()}" title="Sound effects">${IC_SND(SFX.on())}</button><button class="ico" id="keysB" aria-label="Keyboard shortcuts" title="Shortcuts (?)" style="font-weight:900">?</button><button class="btn pri" id="shotB">Snapshot</button></div>
   <div class="vtool" style="right:18px;top:50%;transform:translateY(-50%);flex-direction:column;gap:8px;background:rgba(251,249,245,.92);border:2px solid var(--ink);border-radius:999px;padding:10px 6px">
    <button class="ico" style="width:34px;height:34px;box-shadow:none" data-zoom="1.2" aria-label="Zoom in">+</button>
    <input type="range" id="zoomR" min="0" max="100" aria-label="Zoom" style="writing-mode:vertical-lr;direction:rtl;height:170px;width:22px;accent-color:#6A3DF5">
@@ -123,11 +123,11 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
  lib();props();ST.resize();
  $('#libBody').onclick=e=>{const rn=e.target.closest('[data-rename],[data-grename]');if(rn&&e.detail>=2){startRename(rn);return}const t=e.target.closest('button,[data-pick]');if(!t)return;
   if(t.dataset.gtog){const G=ST.gopen||(ST.gopen=new Set());G.has(t.dataset.gtog)?G.delete(t.dataset.gtog):G.add(t.dataset.gtog);lib();return}
-  if(t.dataset.glock||t.dataset.ghide){commit();const k=t.dataset.glock?'locked':'hidden',g=t.dataset.glock||t.dataset.ghide,mem=ST.scene.filter(q=>q.g===g),v=!mem.every(q=>q[k]);mem.forEach(q=>q[k]=v);if(k==='locked'){if(v)setSel(selList().map(q=>q.id).filter(id=>!mem.some(q=>q.id===id)));toast(v?'Group locked':'Group unlocked')}refresh();return}
-  if(t.dataset.lock){commit();const o=ST.scene.find(q=>q.id===t.dataset.lock);o.locked=!o.locked;if(o.locked)setSel(selList().map(q=>q.id));toast(o.locked?'Locked — it can\'t be selected on the canvas':'Unlocked');refresh();return}
+  if(t.dataset.glock||t.dataset.ghide){commit();const k=t.dataset.glock?'locked':'hidden',g=t.dataset.glock||t.dataset.ghide,mem=ST.scene.filter(q=>q.g===g),v=!mem.every(q=>q[k]);if(k==='locked')SFX.lock();mem.forEach(q=>q[k]=v);if(k==='locked'){if(v)setSel(selList().map(q=>q.id).filter(id=>!mem.some(q=>q.id===id)));toast(v?'Group locked':'Group unlocked')}refresh();return}
+  if(t.dataset.lock){commit();const o=ST.scene.find(q=>q.id===t.dataset.lock);o.locked=!o.locked;SFX.lock();if(o.locked)setSel(selList().map(q=>q.id));toast(o.locked?'Locked — it can\'t be selected on the canvas':'Unlocked');refresh();return}
   if(t.dataset.hide){commit();const o=ST.scene.find(q=>q.id===t.dataset.hide);o.hidden=!o.hidden;refresh();return}
-  if(t.dataset.pick){const po=ST.scene.find(q=>q.id===t.dataset.pick);if(po&&po.locked&&!po.g){toast('Locked — unlock it to edit');return}const grp=groupOf(t.dataset.pick);if(e.shiftKey){let ids=selList().map(o=>o.id);ids=ids.includes(t.dataset.pick)?ids.filter(q=>!grp.includes(q)):ids.concat(grp.filter(q=>!ids.includes(q)));setSel(ids)}else setSel(grp);refresh();return}
-  if(t.dataset.tpl){commit();ST.scene=TEMPLATES[t.dataset.tpl]();setSel([]);ST.zoom=1;ST.pan=[0,0];ST.view=null;refresh();return}
+  if(t.dataset.pick){const po=ST.scene.find(q=>q.id===t.dataset.pick);if(po&&po.locked&&!po.g){SFX.error();toast('Locked — unlock it to edit');return}const grp=groupOf(t.dataset.pick);if(e.shiftKey){let ids=selList().map(o=>o.id);ids=ids.includes(t.dataset.pick)?ids.filter(q=>!grp.includes(q)):ids.concat(grp.filter(q=>!ids.includes(q)));setSel(ids)}else setSel(grp);refresh();return}
+  if(t.dataset.tpl){commit();ST.scene=TEMPLATES[t.dataset.tpl]();SFX.pop();setSel([]);ST.zoom=1;ST.pan=[0,0];ST.view=null;refresh();return}
   if(t.dataset.lib==null)return;const it=LIB[ST.tab][t.dataset.lib];
   if(ST.tab==='materials'){const L2=paintTargets(selList());if(!L2.length){toast('Select shapes first');return}commit();L2.forEach(o=>{if(o.type==='box'||o.type==='cyl')o.mat=it[1];delete o.color});refresh();return}
   if(it[4]==='pro'&&!store.get('pro',false)){toast('PRO asset · Go Pro to use it');return}
@@ -156,15 +156,15 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   if(t.dataset.name!==undefined){o.name=t.value;saveScene();if(ST.tab==='layers')lib()}});
  P.addEventListener('change',e=>{if(e.target.dataset.gname===undefined)return;const L2=selList();if(!isOneGroup(L2))return;commit();L2.forEach(o=>o.gname=e.target.value);saveScene();if(ST.tab==='layers')lib()});
  P.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const L2=selList();
-  if(t.dataset.tpl){commit();ST.scene=TEMPLATES[t.dataset.tpl]();setSel([]);ST.zoom=1;ST.pan=[0,0];ST.view=null;refresh();return}
-  if(t.id==='clearB'){commit();ST.scene=TEMPLATES.empty();setSel([]);refresh();return}if(!L2.length)return;
+  if(t.dataset.tpl){commit();ST.scene=TEMPLATES[t.dataset.tpl]();SFX.pop();setSel([]);ST.zoom=1;ST.pan=[0,0];ST.view=null;refresh();return}
+  if(t.id==='clearB'){commit();ST.scene=TEMPLATES.empty();SFX.del();setSel([]);refresh();return}if(!L2.length)return;
   if(t.dataset.lcol){commit();L2.forEach(o=>o.color=t.dataset.lcol);refresh()}
   if(t.dataset.mat){commit();paintTargets(L2).forEach(o=>{if(o.type==='box'||o.type==='cyl'||o.type==='canopy')o.mat=t.dataset.mat;delete o.color});refresh()}
-  if(t.id==='rotB'){commit();rotate90(L2,1);refresh();return}
+  if(t.id==='rotB'){commit();SFX.rotate();rotate90(L2,1);refresh();return}
   if(t.id==='groupB'){commit();const gid='g'+nid(),gn='Group '+(new Set(ST.scene.map(o=>o.g).filter(Boolean)).size+1);L2.forEach(o=>{o.g=gid;o.gname=gn});toast('Grouped '+L2.length+' shapes');refresh();return}
   if(t.id==='ungroupB'){commit();L2.forEach(o=>{delete o.g;delete o.gname});toast('Ungrouped');refresh();return}
-  if(t.id==='delB'){commit();const ids=L2.map(o=>o.id);ST.scene=ST.scene.filter(q=>!ids.includes(q.id));setSel([]);refresh()}
-  if(t.id==='dupB'){commit();const c=cloneWithGroups(L2,1,1);ST.scene.push(...c);setSel(c.map(o=>o.id));refresh()}
+  if(t.id==='delB'){commit();SFX.del();const ids=L2.map(o=>o.id);ST.scene=ST.scene.filter(q=>!ids.includes(q.id));setSel([]);refresh()}
+  if(t.id==='dupB'){commit();SFX.pop();const c=cloneWithGroups(L2,1,1);ST.scene.push(...c);setSel(c.map(o=>o.id));refresh()}
   if(t.id==='stackB'){commit();const ids=L2.map(o=>o.id);for(const o of L2.slice().sort((a,b)=>a.z-b.z)){const k=items(o);let z=0;for(const r of ST.scene){if(ids.includes(r.id)&&r.z>=o.z)continue;if(r===o||r.type!=='box'||r.hidden)continue;if(overlap2(k,items(r)))z=Math.max(z,r.z+r.h)}o.z=z}refresh()}});
  // ---------- viewport controls ----------
  vp.addEventListener('click',e=>{const t=e.target.closest('[data-mode],[data-zoom],[data-fit]');if(!t)return;
@@ -172,8 +172,9 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   if(t.dataset.zoom)ST.zoom=Math.max(.3,Math.min(5,ST.zoom*t.dataset.zoom));if(t.dataset.fit!==undefined){ST.zoom=1;ST.pan=[0,0];ST.view=null}render()});
  zr.oninput=()=>{ST.zoom=r2z(+zr.value);render()};
  $('#sunAz').oninput=e=>{ST.sun.az=+e.target.value;render()};$('#sunAlt').oninput=e=>{ST.sun.alt=+e.target.value;render()};
- $('#undoB').onclick=()=>{if(!ST.undo.length)return;ST.redo.push(JSON.stringify(ST.scene));ST.scene=JSON.parse(ST.undo.pop());setSel(selList().map(o=>o.id));refresh()};
- $('#redoB').onclick=()=>{if(!ST.redo.length)return;ST.undo.push(JSON.stringify(ST.scene));ST.scene=JSON.parse(ST.redo.pop());setSel(selList().map(o=>o.id));refresh()};
+ $('#undoB').onclick=()=>{if(!ST.undo.length){SFX.error();return}SFX.undo();ST.redo.push(JSON.stringify(ST.scene));ST.scene=JSON.parse(ST.undo.pop());setSel(selList().map(o=>o.id));refresh()};
+ $('#sfxB').onclick=()=>{const v=SFX.toggle(),b=$('#sfxB');b.innerHTML=IC_SND(v);b.setAttribute('aria-pressed',v);toast(v?'Sounds on':'Sounds off')};
+ $('#redoB').onclick=()=>{if(!ST.redo.length){SFX.error();return}SFX.undo();ST.undo.push(JSON.stringify(ST.scene));ST.scene=JSON.parse(ST.redo.pop());setSel(selList().map(o=>o.id));refresh()};
  $('#shotB').onclick=()=>{const keep=ST.multi.slice();setSel([]);render();snapshot();setSel(keep)};
  // ---------- view cube: faces, edges and corners ----------
  const ccv=$('#cubeCv'),cctx=ccv.getContext('2d');let cubeHits=[],cubeHover=null;
@@ -210,7 +211,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
  const hitAt=(x,y)=>{const ok=id=>{const o=id&&ST.scene.find(q=>q.id===id);return o&&!o.locked?id:null};for(let i=hits.length-1;i>=0;i--)if(ctx.isPointInPath(hits[i][1],x,y))return ok(hits[i][0]);return GLR.available()&&ST.pickData?ok(GLR.pick(x,y,ST.pickData,ST.scene.filter(o=>o.locked).map(o=>o.id))):null};
  const r10=v=>Math.round(v*10)/10;
  function finishGhost(){const g=ST.ghost,it=ST.tool.it;commit();
-  const pieces=expandShape(it[0],g);if(pieces){ST.scene.push(...pieces);setSel(pieces.map(o=>o.id))}
+  SFX.placeAt(g.z);const pieces=expandShape(it[0],g);if(pieces){ST.scene.push(...pieces);setSel(pieces.map(o=>o.id))}
   else if(it[0]==='Stairs'){const along=g.l>=g.w,len=along?g.l:g.w,n=Math.max(2,Math.round(len/.3)),st=len/n,grp=[];for(let k=0;k<n;k++)grp.push(B(along?g.x:g.x+k*st,along?g.y+k*st:g.y,g.z,along?g.w:st,along?st:g.l,r10((k+1)*g.h/n)||.1,'concrete',{name:'Step '+(k+1)}));ST.scene.push(...grp);setSel(grp.map(o=>o.id))}
   else{const o=Object.assign({},g,{id:nid()});ST.scene.push(o);setSel([o.id])}
   ST.ghost=null;ST.phase=null;ST.label=null;frozen=null;props();render()}
@@ -221,11 +222,11 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   if(e.button!==0)return;const [x,y]=pt(e);const id=hitAt(x,y);
   if(ST.tool){const it=ST.tool.it;
    if(ST.phase==='h'){finishGhost();return}
-   const ho=id&&ST.scene.find(o=>o.id===id),z=ho&&ho.type==='box'?ho.z+ho.h:0;frozen=cam;const p=toPlane(x,y,z);if(!p){frozen=null;toast('Tilt the view a little to draw on the ground');return}
-   if(it[1]==='label'){if(ST.phase==='lab'&&ST.ghost){commit();const o=Object.assign({},ST.ghost,{id:nid()});ST.scene.push(o);ST.ghost=null;ST.phase=null;frozen=null;setSel([o.id]);props();render();setTimeout(()=>{const ti=$('#props [data-prop="text"]');if(ti){ti.focus();ti.select()}},0);return}
+   const ho=id&&ST.scene.find(o=>o.id===id),z=ho&&ho.type==='box'?ho.z+ho.h:0;frozen=cam;const p=toPlane(x,y,z);if(!p){frozen=null;SFX.error();toast('Tilt the view a little to draw on the ground');return}
+   if(it[1]==='label'){if(ST.phase==='lab'&&ST.ghost){commit();SFX.pop();const o=Object.assign({},ST.ghost,{id:nid()});ST.scene.push(o);ST.ghost=null;ST.phase=null;frozen=null;setSel([o.id]);props();render();setTimeout(()=>{const ti=$('#props [data-prop="text"]');if(ti){ti.focus();ti.select()}},0);return}
     const sp=surfacePoint(x,y,ho&&ho.type!=='label'?ho:null)||[p[0],p[1],z];const r2=v=>Math.round(v*100)/100;ST.phase='lab';ST.ghost={id:'ghostL',type:'label',x:r2(sp[0]),y:r2(sp[1]),z:r2(sp[2]),dx:0,dy:0,dz:2.2,text:'Label'};render();return}
-   if(ST.tool.place&&it[3]){commit();const gid='g'+nid(),parts=ASSET[it[3]](Math.round(p[0]*10)/10,Math.round(p[1]*10)/10,z);parts.forEach(o=>{o.g=gid;o.gname=it[0];o.ak=it[3]});ST.scene.push(...parts);setSel(parts.map(o=>o.id));frozen=null;props();render();if(ST.tab==='layers')lib();return}
-   if(ST.tool.place){commit();let o;if(it[1]==='tree'&&it[2].length===1)o=T(Math.round(p[0]*2)/2,Math.round(p[1]*2)/2,z,it[2][0]);else{const [w,l,h]=it[2];o=B(r10(p[0]-w/2),r10(p[1]-l/2),z,w,l,h,it[1],{name:it[0]})}ST.scene.push(o);setSel([o.id]);frozen=null;props();render();return}
+   if(ST.tool.place&&it[3]){commit();const gid='g'+nid(),parts=ASSET[it[3]](Math.round(p[0]*10)/10,Math.round(p[1]*10)/10,z);parts.forEach(o=>{o.g=gid;o.gname=it[0];o.ak=it[3]});ST.scene.push(...parts);SFX.placeAt(z);setSel(parts.map(o=>o.id));frozen=null;props();render();if(ST.tab==='layers')lib();return}
+   if(ST.tool.place){commit();let o;if(it[1]==='tree'&&it[2].length===1)o=T(Math.round(p[0]*2)/2,Math.round(p[1]*2)/2,z,it[2][0]);else{const [w,l,h]=it[2];o=B(r10(p[0]-w/2),r10(p[1]-l/2),z,w,l,h,it[1],{name:it[0]})}ST.scene.push(o);SFX.placeAt(z);setSel([o.id]);frozen=null;props();render();return}
    cv.setPointerCapture(e.pointerId);const sx=snap(p[0]),sy=snap(p[1]);ST.phase='b';drag={k:'draw',z,sx,sy,px:x,py:y};
    ST.ghost=B(sx,sy,z,.5,.5,.1,it[1],{name:it[0]});ST.labelAt=[x,y];ST.label='0.5 × 0.5 m';render();return}
   cv.setPointerCapture(e.pointerId);
@@ -269,7 +270,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   if(mod&&k==='y')return go(()=>$('#redoB').click());
   if(mod&&k==='a')return go(()=>{setSel(ST.scene.filter(o=>!o.hidden&&!o.locked).map(o=>o.id));props();render()});
   if(mod&&k==='c'){if(L2.length){e.preventDefault();ST.clip=JSON.stringify(L2);ST.pasteN=0;toast(L2.length>1?`Copied ${L2.length} shapes`:'Copied')}return}
-  if(mod&&k==='v'){if(ST.clip){e.preventDefault();commit();ST.pasteN=(ST.pasteN||0)+1;const c=cloneWithGroups(JSON.parse(ST.clip),ST.pasteN,ST.pasteN);ST.scene.push(...c);setSel(c.map(o=>o.id));refresh()}return}
+  if(mod&&k==='v'){if(ST.clip){e.preventDefault();commit();ST.pasteN=(ST.pasteN||0)+1;const c=cloneWithGroups(JSON.parse(ST.clip),ST.pasteN,ST.pasteN);SFX.pop();ST.scene.push(...c);setSel(c.map(o=>o.id));refresh()}return}
   if(mod&&k==='d'){if(L2.length)go(()=>$('#dupB').click());return}
   if(mod&&k==='g'){e.preventDefault();const b=$(e.shiftKey?'#ungroupB':'#groupB')||$('#ungroupB');b&&b.click();return}
   if(mod)return;
@@ -293,8 +294,8 @@ function route(keep){ST.tool=null;ST.ghost=null;ST.phase=null;let h=(location.ha
  ({home,feed,studio,store:storeView,pro:proView,challenge:challengeView,contact:contactView,account:accountView,settings:settingsView,user:userView})[S.route]();paintUser();if(!keep)scrollTo(0,0);if(pid&&!keep)setTimeout(()=>{if(allPosts().some(q=>q.id===pid))openPost(pid);else toast('This post was removed')},60)}
 addEventListener('hashchange',()=>{closeModal();route()});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-vote],[data-follow],[data-tab],[data-range],[data-open],[data-remix],[data-close],[data-buy],[data-buy-pro],[data-buy-pack],[data-challenge],#loginBtn,canvas[data-post]');if(!t)return;
- if(t.dataset.vote){const vp=allPosts().find(q=>q.id===t.dataset.vote);if(vp&&vp.db){CLOUD.toggleLike(vp);return}S.voted[t.dataset.vote]=!S.voted[t.dataset.vote];store.set('voted',S.voted);rerender()}
- else if(t.dataset.follow){if(CLOUD.on){const fh=t.dataset.follow;CLOUD.toggleFollow(fh).then(done=>{if(!done){S.followed[fh]=!S.followed[fh];store.set('followed',S.followed);rerender()}});return}S.followed[t.dataset.follow]=!S.followed[t.dataset.follow];store.set('followed',S.followed);rerender()}
+ if(t.dataset.vote){if(!S.voted[t.dataset.vote]&&(S.user||!CLOUD.on))SFX.like();const vp=allPosts().find(q=>q.id===t.dataset.vote);if(vp&&vp.db){CLOUD.toggleLike(vp);return}S.voted[t.dataset.vote]=!S.voted[t.dataset.vote];store.set('voted',S.voted);rerender()}
+ else if(t.dataset.follow){if(!S.followed[t.dataset.follow]&&(S.user||!CLOUD.on))SFX.follow();if(CLOUD.on){const fh=t.dataset.follow;CLOUD.toggleFollow(fh).then(done=>{if(!done){S.followed[fh]=!S.followed[fh];store.set('followed',S.followed);rerender()}});return}S.followed[t.dataset.follow]=!S.followed[t.dataset.follow];store.set('followed',S.followed);rerender()}
  else if(t.dataset.tab){S.tab=t.dataset.tab;rerender()}else if(t.dataset.range){S.range=t.dataset.range;rerender()}
  else if(t.dataset.open||t.dataset.post){openPost(t.dataset.open||t.dataset.post)}
  else if(t.dataset.remix){const p=allPosts().find(q=>q.id===t.dataset.remix);if(!p)return;if(!canRemix(p)){toast('The author turned Remix off');return}if(isMobile()){toast('Remix opens in the Studio on a computer');return}if(p.db){CLOUD.remix(p);return}if(ST.scene&&ST.scene.length>1)store.set('sceneBackup',SCN.pack(ST.scene));closeModal();ST.scene=SCN.unpack(SCN.pack(p.objs));ST.remixOf=p.id;ST.title=p.title+' (remix)';toast('Remix opened — your last draft is kept as a backup');ST.sel=null;ST.multi=[];ST.view=null;ST.zoom=1;ST.pan=[0,0];location.hash='studio'}
