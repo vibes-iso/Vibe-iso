@@ -50,7 +50,10 @@ const A2HS=(()=>{let deferred=null;
   el.querySelector('#a2hsX').onclick=()=>{store.set('a2hs',Date.now());close()};
   el.querySelector('#a2hsGo').onclick=async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice;deferred=null;if(r&&r.outcome==='accepted'){store.set('a2hs','installed');close()}};
  }
- function init(){if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ function init(){if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='viso-update')return;
+  // a newer site arrived: reload right away while the page is still opening, otherwise offer it
+  if(performance.now()<4000&&!document.querySelector('#modal.open'))location.reload();
+  else if(!document.getElementById('updBar')){const d=document.createElement('button');d.id='updBar';d.className='btn pri';d.textContent='New version · tap to refresh';d.style.cssText='position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:400';d.onclick=()=>location.reload();document.body.appendChild(d)}});}
   if(!CLOUD.on&&!/[?&]a2hs=1/.test(location.search))return;if(standalone()||!mobile())return;
   const st=store.get('a2hs',0);if(st==='installed'||(typeof st==='number'&&Date.now()-st<7*864e5))return;
   setTimeout(()=>{if(!/#studio/.test(location.hash))show()},3500)}
