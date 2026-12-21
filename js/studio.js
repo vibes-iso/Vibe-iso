@@ -261,7 +261,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
  cv.addEventListener('wheel',e=>{e.preventDefault();ST.zoom=Math.max(.3,Math.min(5,ST.zoom*(e.deltaY<0?1.1:.91)));const f=frozen;frozen=null;render();if(f)frozen=cam},{passive:false});
  // ---------- keyboard ----------
  const keysP=$('#keys'),toggleKeys=v=>{keysP.style.display=(v??keysP.style.display==='none')?'flex':'none'};
- $('#rotFloat').onclick=()=>{const L=selList();if(!L.length)return;commit();rotate90(L,1);refresh()};
+ $('#rotFloat').onclick=()=>{const L=selList();if(!L.length)return;commit();SFX.rotate();rotate90(L,1);refresh()};
  $('#keysB').onclick=e=>{e.stopPropagation();toggleKeys()};
  const outKeys=e=>{if(!keysP.isConnected){document.removeEventListener('pointerdown',outKeys,true);return}if(keysP.style.display!=='none'&&!keysP.contains(e.target)&&!e.target.closest('#keysB'))toggleKeys(false)};document.addEventListener('pointerdown',outKeys,true);$('#keysX').onclick=()=>toggleKeys(false);$('#toolX').onclick=cancelTool;
  const key=e=>{if(!cv.isConnected){removeEventListener('keydown',key);return}if($('#modal').classList.contains('open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
@@ -280,7 +280,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   const m={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[k];
   if(m){if(L2.length){e.preventDefault();commit();const st=e.shiftKey?.1:.5;L2.forEach(o=>{o.x=r10(o.x+m[0]*st);o.y=r10(o.y+m[1]*st)});refresh()}return}
   const click=sel=>{const b=vp.querySelector(sel);b&&b.click()};
-  if(k==='r'&&L2.length){e.preventDefault();commit();rotate90(L2,e.shiftKey?-1:1);refresh();return}
+  if(k==='r'&&L2.length){e.preventDefault();commit();SFX.rotate();rotate90(L2,e.shiftKey?-1:1);refresh();return}
   ({b:()=>{ST.tab='shapes';document.querySelectorAll('[data-stab]').forEach(x=>x.classList.toggle('on',x.dataset.stab==='shapes'));armTool('shapes',0)},
    q:()=>animTo(Math.round((ST.az-45)/45)*45,ST.el>80?35.26:ST.el),e:()=>animTo(Math.round((ST.az+45)/45)*45,ST.el>80?35.26:ST.el),t:()=>animTo(ST.az,89.9),f:()=>click('[data-fit]'),
    '1':()=>click('[data-mode="simple"]'),'2':()=>click('[data-mode="shadow"]'),'3':()=>click('[data-mode="wire"]'),p:()=>$('#shotB').click()}[k]||(()=>{}))()};
