@@ -72,7 +72,7 @@ const TEMPLATES={
  compound:()=>{const o=[B(-1,11,0,32,4,.08,'ink',{name:'Street'})];for(let i=0;i<3;i++){const x=i*10,c=['coral','violet','wood'][i];o.push(B(x,0,0,9,10,.4,'sand',{name:'Plot '+(i+1)}),B(x+1,1.5,.4,6,5,3,'white',{name:'House '+(i+1)}),B(x+1,6.5,.4,4,2.2,2.6,'glass',{name:'Glass room'}),B(x+.6,1.1,3.4,6.8,5.8,.35,'ink',{name:'Roof'}),B(x+7,1.5,.4,.4,5,3,c,{name:'Feature wall'}),T(x+7.6,8.4,.4,.8));o.push(...A('car',x+5.5,12.4,.08))}o.push(...A('van',23,14,.08),...A('lamp',4.8,15.5,0),...A('lamp',14.8,15.5,0),...A('lamp',24.8,15.5,0),...PPL(16,9.6,.4));return o},
  empty:()=>[B(0,0,0,14,10,.4,'sand',{name:'Site'})]
 };
-const items=o=>o.type==='label'?{x0:Math.min(o.x,o.x+o.dx),y0:Math.min(o.y,o.y+o.dy),z0:o.z,x1:Math.max(o.x,o.x+o.dx),y1:Math.max(o.y,o.y+o.dy),z1:o.z+o.dz}:o.type==='tree'?{x0:o.x-o.w/2,y0:o.y-o.l/2,z0:o.z,x1:o.x+o.w/2,y1:o.y+o.l/2,z1:o.z+o.h}:{x0:o.x,y0:o.y,z0:o.z,x1:o.x+o.w,y1:o.y+o.l,z1:o.z+o.h};
+const items=o=>o.type==='label'&&o.dk==='zone'?(r=>({x0:o.x-r,y0:o.y-r,z0:o.z,x1:o.x+r,y1:o.y+r,z1:o.z+.01}))(Math.max(.3,Math.hypot(o.dx,o.dy))):o.type==='label'&&o.dk==='level'?{x0:o.x-.5,y0:o.y-.5,z0:o.z,x1:o.x+.5,y1:o.y+.5,z1:o.z+.5}:o.type==='label'?{x0:Math.min(o.x,o.x+o.dx),y0:Math.min(o.y,o.y+o.dy),z0:o.z,x1:Math.max(o.x,o.x+o.dx),y1:Math.max(o.y,o.y+o.dy),z1:o.z+o.dz}:o.type==='tree'?{x0:o.x-o.w/2,y0:o.y-o.l/2,z0:o.z,x1:o.x+o.w/2,y1:o.y+o.l/2,z1:o.z+o.h}:{x0:o.x,y0:o.y,z0:o.z,x1:o.x+o.w,y1:o.y+o.l,z1:o.z+o.h};
 function bounds(scene){let b={x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9};for(const o of scene){const k=items(o);for(const a of['x0','y0','z0'])b[a]=Math.min(b[a],k[a]);for(const a of['x1','y1','z1'])b[a]=Math.max(b[a],k[a]);}if(!scene.length)b={x0:0,y0:0,z0:0,x1:10,y1:10,z1:3};return b}
 function makeCam(az,el,S,cx,cy,c){const sa=Math.sin(az*D2R),ca=Math.cos(az*D2R),se=Math.sin(el*D2R),ce=Math.cos(el*D2R);
  const P=(x,y,z)=>{x-=c[0];y-=c[1];z-=c[2];return[cx+(x*ca-y*sa)*S,cy-(-se*sa*x+ce*z-se*ca*y)*S]};
@@ -253,10 +253,35 @@ function drawPainter(ctx,scene,cam,opts={}){const mode=opts.mode||'simple',lw=op
   if(selSet.has(o.id)){const a=[].concat(...fs.map(f=>f[1]));a.k=o.g||o.id;selFaces.push(a)}}
  if(selFaces.length){const grp=new Map();for(const it of selFaces){const k=it.k||'_';if(!grp.has(k))grp.set(k,[]);grp.get(k).push(...it)}for(const [k,pts] of grp){if(k==='_'||pts.length<3)continue;poly(hull(pts),null,1,lw*1.6,'#6A3DF5',[8,5])}}
  // labels: arrow to the anchor, text box always facing the camera
- if(opts.labels!==false)for(const o of scene){if(o.type!=='label'||o.hidden)continue;const A=cam.P(o.x,o.y,o.z),E=cam.P(o.x+o.dx,o.y+o.dy,o.z+o.dz),k=lw/2.4,fs=Math.max(9,13*k);
+ if(opts.labels!==false)for(const o of scene){if(o.type!=='label'||o.hidden)continue;if(o.dk&&o.dk!=='tag'){drawDiag(ctx,o,cam,lw,selSet.has(o.id),hits);continue}const A=cam.P(o.x,o.y,o.z),E=cam.P(o.x+o.dx,o.y+o.dy,o.z+o.dz),k=lw/2.4,fs=Math.max(9,13*k);
   ctx.font=`800 ${fs}px Inter`;const txt=(o.text||'Label').toUpperCase(),tw=ctx.measureText(txt).width,bw=tw+fs*1.4,bh=fs*2.1,bx=E[0]-bw/2,by=E[1]-bh/2;
   const ang=Math.atan2(A[1]-E[1],A[0]-E[0]),hl=fs*.9;
   ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.4,lw*.75);ctx.beginPath();ctx.moveTo(E[0],E[1]);ctx.lineTo(A[0]-Math.cos(ang)*hl*.6,A[1]-Math.sin(ang)*hl*.6);ctx.stroke();
-  ctx.fillStyle=INK;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(A[0]-Math.cos(ang-.45)*hl,A[1]-Math.sin(ang-.45)*hl);ctx.lineTo(A[0]-Math.cos(ang+.45)*hl,A[1]-Math.sin(ang+.45)*hl);ctx.closePath();ctx.fill();
-  const box=new Path2D();box.roundRect(bx,by,bw,bh,fs*.35);ctx.fillStyle=selSet.has(o.id)?'#C9B8FF':(o.color||'#FBF9F5');ctx.fill(box);ctx.lineWidth=Math.max(1.4,lw*.75);ctx.strokeStyle=selSet.has(o.id)?'#6A3DF5':INK;ctx.stroke(box);
+  ctx.fillStyle=INK;ctx.beginPath();if(o.dk==='tag')ctx.arc(A[0],A[1],fs*.32,0,7);else{ctx.moveTo(A[0],A[1]);ctx.lineTo(A[0]-Math.cos(ang-.45)*hl,A[1]-Math.sin(ang-.45)*hl);ctx.lineTo(A[0]-Math.cos(ang+.45)*hl,A[1]-Math.sin(ang+.45)*hl);ctx.closePath()}ctx.fill();
+  const box=new Path2D();box.roundRect(bx,by,bw,bh,o.dk==='tag'?bh/2:fs*.35);ctx.fillStyle=selSet.has(o.id)?'#C9B8FF':(o.color||'#FBF9F5');ctx.fill(box);ctx.lineWidth=Math.max(1.4,lw*.75);ctx.strokeStyle=selSet.has(o.id)?'#6A3DF5':INK;ctx.stroke(box);
   ctx.fillStyle=o.color==='#15131A'||o.color==='#6A3DF5'?'#FBF9F5':INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,E[0],E[1]+fs*.05);ctx.textBaseline='alphabetic';hits&&hits.push([o.id,box])}}
+
+// ---------- diagram marks (PRO): arrows, wind, zones, level marks, tags. Stored as labels with o.dk ----------
+const DIAG_COL={arrow:'#15131A',wind:'#6A3DF5',zone:'#6A3DF5',level:'#6A3DF5',tag:'#FBF9F5'};
+function diagPath(o,cam){const len=Math.hypot(o.dx,o.dy)||1,ux=o.dx/len,uy=o.dy/len,vx=-uy,vy=ux,N=28,pts=[];
+ for(let i=0;i<=N;i++){const t=i/N,b=(o.bend||0)*len*.35*4*t*(1-t);pts.push(cam.P(o.x+o.dx*t+vx*b,o.y+o.dy*t+vy*b,o.z))}return pts}
+function strokeHit(pts,w){const L=[],R=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*w,ny=dx/l*w;L.push([pts[i][0]+nx,pts[i][1]+ny]);R.push([pts[i][0]-nx,pts[i][1]-ny])}const p=new Path2D();[...L,...R.reverse()].forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();return p}
+function arrowLine(ctx,pts,col,w,st){ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';
+ const a=pts[pts.length-2],b=pts[pts.length-1],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),hl=w*3.2;
+ if(st==='dash')ctx.setLineDash([w*2.6,w*2]);else if(st==='dot')ctx.setLineDash([.1,w*2]);
+ ctx.beginPath();pts.forEach((q,i)=>{const e=i===pts.length-1?[q[0]-Math.cos(ang)*hl*.7,q[1]-Math.sin(ang)*hl*.7]:q;i?ctx.lineTo(e[0],e[1]):ctx.moveTo(e[0],e[1])});ctx.stroke();ctx.setLineDash([]);
+ ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-Math.cos(ang-.5)*hl,b[1]-Math.sin(ang-.5)*hl);ctx.lineTo(b[0]-Math.cos(ang+.5)*hl,b[1]-Math.sin(ang+.5)*hl);ctx.closePath();ctx.fill();ctx.restore()}
+function drawDiag(ctx,o,cam,lw,sel,hits){const k=lw/2.4,col=o.color||DIAG_COL[o.dk]||'#15131A',INK='#15131A',w=Math.max(2.5,4.2*k);
+ if(sel){ctx.save();ctx.shadowColor='#6A3DF5';ctx.shadowBlur=10*k}
+ if(o.dk==='arrow'){const pts=diagPath(o,cam);arrowLine(ctx,pts,col,w,o.st||'solid');hits&&hits.push([o.id,strokeHit(pts,w*2.5)])}
+ else if(o.dk==='wind'){const len=Math.hypot(o.dx,o.dy)||1,ux=o.dx/len,uy=o.dy/len,vx=-uy,vy=ux,H=new Path2D();
+  for(let i=0;i<3;i++){const off=(i-1)*len*.22,L=len*(1-i*.18),pts=[];for(let j=0;j<=24;j++){const t=j/24,wv=Math.sin(t*Math.PI*2)*len*.06;pts.push(cam.P(o.x+vx*(off+wv)+ux*L*t,o.y+vy*(off+wv)+uy*L*t,o.z))}
+   if(i===0)arrowLine(ctx,pts,col,w,'solid');else{ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();pts.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore()}H.addPath(strokeHit(pts,w*2.5))}
+  hits&&hits.push([o.id,H])}
+ else if(o.dk==='zone'){const rx=Math.max(.3,Math.hypot(o.dx,o.dy)),ry=rx*.72,p=new Path2D();for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,q=cam.P(o.x+Math.cos(a)*rx,o.y+Math.sin(a)*ry,o.z);i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1])}p.closePath();
+  ctx.save();ctx.globalAlpha=.85;ctx.fillStyle=col;ctx.fill(p);ctx.globalAlpha=1;ctx.setLineDash([w*2,w*1.6]);ctx.lineWidth=Math.max(1.4,lw*.75);ctx.strokeStyle=INK;ctx.stroke(p);ctx.setLineDash([]);
+  const c=cam.P(o.x,o.y,o.z),fs=Math.max(9,13*k);ctx.font=`800 ${fs}px Inter`;ctx.letterSpacing=(fs*.12)+'px';ctx.fillStyle=col==='#6A3DF5'||col==='#15131A'||col==='#FF5B3A'?'#FBF9F5':INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((o.text||'ZONE').toUpperCase(),c[0],c[1]);ctx.letterSpacing='0px';ctx.textBaseline='alphabetic';ctx.restore();hits&&hits.push([o.id,p])}
+ else if(o.dk==='level'){const A=cam.P(o.x,o.y,o.z),fs=Math.max(9,13*k),s=fs*1.25,t=o.text||((o.z>=0?'+':'')+o.z.toFixed(2));ctx.save();ctx.font=`800 ${fs}px Inter`;const tw=ctx.measureText(t).width;
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(A[0]+s*.55,A[1]-s*.8);ctx.lineTo(A[0]-s*.55,A[1]-s*.8);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.4,lw*.75);ctx.beginPath();ctx.moveTo(A[0]-s*.9,A[1]);ctx.lineTo(A[0]+s*1.3+tw,A[1]);ctx.stroke();
+  ctx.fillStyle=INK;ctx.textAlign='left';ctx.fillText(t,A[0]+s*.85,A[1]-s*.25);ctx.restore();const p=new Path2D();p.rect(A[0]-s,A[1]-s*1.3,s*2.4+tw,s*1.5);hits&&hits.push([o.id,p])}
+ if(sel)ctx.restore()}

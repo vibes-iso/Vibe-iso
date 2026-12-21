@@ -227,7 +227,7 @@ const EXP=(()=>{const PHI=(1+Math.sqrt(5))/2;
   const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
  return{obj,dae,dxf,glb,zip,meshes}})();
-function snapshot(){const SN=ST.snap||(ST.snap={kind:'image',ratio:'4:5',bg:'#F1ECE3',hd:false,grid:false,shadows:true,labels:true,showTitle:true,vtype:'spin',vq:'std'});SN.title=ST.title;
+function snapshot(){const SN=ST.snap||(ST.snap={kind:'image',ratio:'4:5',bg:'#F1ECE3',hd:false,grid:false,shadows:true,labels:true,showTitle:true,scale:false,north:false,vtype:'spin',vq:'std'});SN.title=ST.title;
  const R={'1:1':[1,1],'4:5':[4,5],'9:16':[9,16],'16:9':[16,9]};
  const dims=base=>{const [a,b]=R[SN.ratio];return a>=b?[Math.round(base*a/b),base]:[base,Math.round(base*b/a)]};
  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,back=t=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)};
@@ -236,6 +236,14 @@ function snapshot(){const SN=ST.snap||(ST.snap={kind:'image',ratio:'4:5',bg:'#F1
   const vis=ST.scene.filter(o=>!o.hidden);const b=bounds(vis);const cam=makeCam(az,el,fitS,W/2,H*.54,[(b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2]);
   const lw=Math.max(2,W/430),mode=ST.mode==='shadow'&&!SN.shadows?'simple':ST.mode;
   draw(c,scene.filter(o=>!o.hidden),cam,{mode,sun:ST.sun,lw,labels:SN.labels,grid:SN.grid?{x0:Math.floor(b.x0)-4,x1:Math.ceil(b.x1)+4,y0:Math.floor(b.y0)-4,y1:Math.ceil(b.y1)+4}:null});
+
+  // scale bar (true to the model's ground scale) and north arrow, both optional
+  {const fg=dark?'#F1ECE3':'#15131A',bgc=dark?'#15131A':'#FBF9F5',u=W/1080;
+   if(SN.scale){const ppm=cam.S*Math.hypot(cam.ca,cam.se*cam.sa)||cam.S;let m=[1,2,5,10,20,50,100,200].find(v=>v*ppm>=W*.16)||200;const L=m*ppm,x=W*.06,y=H-62*u,h=12*u;c.lineWidth=2.5*u;c.strokeStyle=fg;
+    for(let i=0;i<4;i++){c.fillStyle=i%2?bgc:fg;c.fillRect(x+i*L/4,y,L/4,h);c.strokeRect(x+i*L/4,y,L/4,h)}c.fillStyle=fg;c.font=`700 ${15*u}px Inter`;c.textAlign='center';[0,m/2,m].forEach((v,i)=>c.fillText(i===2?v+' m':String(v),x+i*L/2,y+h+20*u))}
+   if(SN.north){const r=30*u,x=W-W*.06-r,y=(SN.showTitle&&SN.title?H*.075-r*.4:H*.06+r);const nx=cam.sa,ny=-cam.se*cam.ca,l=Math.hypot(nx,ny)||1,a=Math.atan2(ny/l,nx/l)+Math.PI/2;
+    c.save();c.translate(x,y);c.lineWidth=2.5*u;c.strokeStyle=fg;c.fillStyle=bgc;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.stroke();c.rotate(a);c.fillStyle=fg;c.beginPath();c.moveTo(0,-r*.75);c.lineTo(r*.4,r*.5);c.lineTo(0,r*.25);c.closePath();c.fill();c.fillStyle='#6A3DF5';c.beginPath();c.moveTo(0,-r*.75);c.lineTo(-r*.4,r*.5);c.lineTo(0,r*.25);c.closePath();c.fill();
+    c.fillStyle=fg;c.font=`900 ${15*u}px Inter`;c.textAlign='center';c.fillText('N',0,-r-8*u);c.restore()}}
   if(SN.showTitle&&SN.title){c.fillStyle=dark?'#F1ECE3':'#6A3DF5';c.font=`900 ${W*.034}px Inter`;c.textAlign='left';c.fillText(SN.title.toUpperCase(),W*.06,H*.075)}
   if(wm){const s=W/1080,x=W-30*s,y=H-30*s;c.font=`900 ${34*s}px Inter`;const w1=c.measureText('vibe').width,pw=58*s,ph=26*s,bx=x-w1-pw-26*s,by=y-44*s;
    c.fillStyle='rgba(251,249,245,.92)';c.strokeStyle='#15131A';c.lineWidth=2*s;c.beginPath();c.roundRect(bx,by,w1+pw+26*s,56*s,10*s);c.fill();c.stroke();
@@ -271,7 +279,7 @@ function snapshot(){const SN=ST.snap||(ST.snap={kind:'image',ratio:'4:5',bg:'#F1
   ${SN.kind==='video'?`<div><div class="lbl" style="margin-bottom:8px">VIDEO</div><div style="display:flex;gap:6px"><button class="chip ${SN.vtype==='spin'?'on':''}" data-vtype="spin">SPIN 360°</button><button class="chip ${SN.vtype==='build'?'on':''}" data-vtype="build">BUILD-UP</button></div><div class="mute" style="font-size:12px;margin-top:6px">${SN.vtype==='spin'?'The model turns a full circle in 6 seconds.':'Blocks rise and drop in one by one, then a slow turn. 6 seconds.'}</div></div>`:''}
   ${SN.kind==='model'?modelUI():`<div><div class="lbl" style="margin-bottom:8px">FORMAT</div><div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(R).map(k=>`<button class="chip ${SN.ratio===k?'on':''}" data-ratio="${k}">${k}</button>`).join('')}</div></div>
   <div><div class="lbl" style="margin-bottom:8px">BACKGROUND</div><div style="display:flex;gap:8px;flex-wrap:wrap">${[['Cream','#F1ECE3'],['White','#FBF9F5'],['Lilac','#C9B8FF'],['Violet','#6A3DF5'],['Sand','#E3D3BB'],['Ink','#15131A']].map(([n,c])=>`<button class="sw ${SN.bg===c?'on':''}" style="background:${c}" aria-label="${n}" data-bg="${c}"></button>`).join('')}</div></div>
-  <div><div class="lbl" style="margin-bottom:8px">SHOW</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${chk('grid','Ground grid')}${chk('shadows','Shadows',ST.mode!=='shadow')}${chk('labels','Labels & arrows')}${chk('showTitle','Title')}</div>
+  <div><div class="lbl" style="margin-bottom:8px">SHOW</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${chk('grid','Ground grid')}${chk('shadows','Shadows',ST.mode!=='shadow')}${chk('labels','Labels & arrows')}${chk('showTitle','Title')}${chk('scale','Scale bar')}${chk('north','North arrow')}</div>
    <input class="field" id="snT" value="${esc(SN.title||'')}" maxlength="40" aria-label="Title" style="margin-top:10px;${SN.showTitle?'':'display:none'}"></div>
   ${SN.kind==='image'?`<div style="display:flex;flex-direction:column;gap:8px"><div class="lbl">EXPORT</div>
    <button class="opt ${!SN.hd?'on':''}" data-hd="0"><span><b>With watermark</b><br><span class="mute" style="font-size:12px">1080 px · unlimited · free</span></span><b>FREE</b></button>
