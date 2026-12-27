@@ -307,3 +307,7 @@ create policy "avatars read"   on storage.objects for select using (bucket_id = 
 create policy "avatars write"  on storage.objects for insert with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "avatars update" on storage.objects for update using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "avatars delete" on storage.objects for delete using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ===== STORE + ADMIN (27 Dec 2026) — applied as migrations store_admin, store_admin_grants =====
+-- tables: admins, products, product_files (admin only), orders, visits, site_settings; storage bucket 'store'
+-- rpc: is_admin(), checkout(id,country) -> download link + order row, track_visit(country), set_my_country(country), admin_stats()
