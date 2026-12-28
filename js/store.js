@@ -32,13 +32,13 @@ const STORE=(()=>{
 
 
 document.head.insertAdjacentHTML('beforeend',`<style>@media (max-width:720px){
-.mbox .pd-l{padding:12px 12px 0}.pd-l .stage{padding:8px!important}.pd-img{max-height:30vh!important;box-shadow:5px 5px 0 var(--ink)!important}
+.mbox .pd-l{padding:12px 12px 0}.mbox .pd-l{padding:16px 16px 20px}.pd-l .stage{padding:0!important;background:none!important;border:0!important}.pd-img{width:min(100%,max(130px,calc(100dvh - 500px)))!important;box-shadow:5px 5px 0 var(--ink)!important}
 .mbox .pd-r{padding:14px 16px 0;gap:10px;border-left:0;border-top:2px solid var(--ink)}.pd-t{font-size:28px!important}.pd-d{font-size:14px!important;line-height:1.45!important}.pd-s{display:none}
 .pd-buy{position:sticky;bottom:0;background:var(--white);padding:10px 0 14px;margin-top:6px!important;gap:8px!important}.pd-buy b{font-size:34px!important}.pd-buy>div{flex-wrap:nowrap!important;gap:10px!important}.pd-buy span{font-size:10px!important;letter-spacing:.8px!important;padding:6px 10px!important}.pd-buy .btn{min-height:50px!important}
 .mbox{max-height:calc(100dvh - 40px)}
 .adm-h{gap:10px!important}.adm-h h1{flex:0 0 100%!important;font-size:clamp(40px,12.5vw,64px)!important;margin-bottom:6px}.adm-h .btn{flex:1 1 0;padding:0 8px!important;font-size:12px!important;white-space:nowrap;min-height:46px!important}.adm-h #admNew{flex:1 0 100%;order:-1}.adm-h h1{order:-2}
 .adm-k{grid-template-columns:1fr 1fr!important;gap:10px!important}.adm-k .panel{padding:14px!important}.adm-k .lbl{font-size:10px!important;letter-spacing:1.5px!important}}
-@media (max-width:720px) and (max-height:700px){.pd-img{max-height:22vh!important}.mbox .pd-r{gap:7px}}</style>`);
+@media (max-width:720px) and (max-height:700px){.mbox .pd-r{gap:7px}}</style>`);
 const SWC2={REVIT:'#6A3DF5',PHOTOSHOP:'#FF5B3A',AUTOCAD:'#15131A'};
 function prodCard(p){return `<article class="card post" data-prod="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.title)} — open details" style="cursor:pointer"><img class="sk" onload="this.classList.remove('sk')" src="${esc(STORE.cover(p))}" alt="${esc(p.title)} cover" loading="lazy" width="900" height="900" style="border-radius:0;display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-bottom:2px solid var(--ink)"><div class="pmeta"><span class="lbl" style="font-size:10px;border:1.5px solid ${SWC2[p.software]||'#15131A'};color:${SWC2[p.software]||'#15131A'};border-radius:999px;padding:3px 8px">${esc(p.software)}</span><h3 style="margin-top:10px">${esc(p.title)}</h3><div class="mute" style="font-size:13px;font-weight:600">${esc(p.subtitle||'')}</div><div class="prow" style="justify-content:space-between"><b style="font-size:22px">${STORE.price(p)}</b><button class="btn pri sm" data-sbuy="${esc(p.id)}">BUY</button></div></div></article>`}
 // home page cards keep working: they come from the old PACKS list, mapped onto the live products
@@ -50,7 +50,7 @@ function storeView(){app.innerHTML=`<section class="wrap" style="padding-block:3
  $('#pkSel').onchange=e=>{S.pcat=e.target.value;$('#pkF').classList.toggle('on',S.pcat!=='ALL');draw()};
  $('#pkQ').oninput=e=>{S.pq=e.target.value;draw()}}
 function openProduct(id){const p=STORE.byId(id);if(!p)return;
- $('#mbox').innerHTML=`<div class="l pd-l"><div class="stage" style="min-height:0;padding:14px"><img class="pd-img" src="${esc(STORE.cover(p))}" alt="${esc(p.title)}" style="width:100%;max-height:72vh;object-fit:contain;box-shadow:8px 8px 0 var(--ink)"></div></div>
+ $('#mbox').innerHTML=`<div class="l pd-l"><div class="stage" style="min-height:0;padding:14px"><img class="pd-img" src="${esc(STORE.cover(p))}" alt="${esc(p.title)}" style="display:block;margin:auto;width:min(100%,68vh);max-height:none;height:auto;aspect-ratio:1;object-fit:contain;box-shadow:8px 8px 0 var(--ink)"></div></div>
  <div class="r pd-r"><div style="display:flex;align-items:center;gap:10px"><span class="lbl" style="font-size:11px;border:1.5px solid ${SWC2[p.software]||'#15131A'};color:${SWC2[p.software]||'#15131A'};border-radius:999px;padding:4px 10px">${esc(p.software)}</span><button class="ico x" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" stroke="#15131A" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
  <h2 class="pd-t" style="font-size:clamp(30px,4vw,46px);letter-spacing:-.03em;line-height:.95">${esc(p.title)}</h2><div class="lbl mute">${esc(p.subtitle||'')}</div>
  <p class="pd-d" style="margin:0;font-weight:600;font-size:16px;line-height:1.55;white-space:pre-line">${esc(p.description||'Made by Vibe Studio.')}</p>
