@@ -1,14 +1,16 @@
-// VIBE ISO service worker: opens instantly from cache, refreshes in the background,
-// and tells the page when a newer version of the site has arrived.
-const C='viso-v3';
-self.addEventListener('install',e=>{self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
+// VIBE ISO service worker.
+// The page itself comes from the network first (cached copy only if offline or slower than 3 s),
+// so a new version shows on the next open. Files (js, css, images) stay cache-first and refresh behind.
+const C='viso-v4';
+self.addEventListener('install',()=>{self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{const k=await caches.keys(),old=k.filter(n=>n!==C);await Promise.all(old.map(n=>caches.delete(n)));await self.clients.claim();
+ // coming from an older worker: tell open pages there is a newer site
+ if(old.length)(await self.clients.matchAll({type:'window'})).forEach(w=>w.postMessage({type:'viso-update'}))})())});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
- const shell=r.mode==='navigate',asset=/\.(js|css|webp|png|webmanifest)$/.test(u.pathname);if(!shell&&!asset)return;
- const key=shell?'./':r;
- e.respondWith(caches.open(C).then(c=>c.match(key).then(hit=>{
-  const net=fetch(r).then(async res=>{if(res.ok){
-    if(shell&&hit){const [a,b]=await Promise.all([hit.clone().text(),res.clone().text()]);if(a!==b){await c.put(key,res.clone());const cl=await self.clients.matchAll({type:'window'});cl.forEach(w=>w.postMessage({type:'viso-update'}));return res}}
-    await c.put(key,res.clone())}return res});
-  if(hit){e.waitUntil(net.catch(()=>{}));return hit}
-  return net.catch(()=>caches.match('./'))})))});
+ if(r.mode==='navigate'){e.respondWith((async()=>{const c=await caches.open(C);
+  const net=fetch(r).then(async res=>{if(res.ok)await c.put('./',res.clone());return res});e.waitUntil(net.catch(()=>{}));
+  const slow=new Promise(ok=>setTimeout(ok,3000)).then(()=>c.match('./')).then(h=>h||net);
+  try{return await Promise.race([net,slow])}catch(x){return (await c.match('./'))||Response.error()}})());return}
+ if(!/\.(js|css|webp|png|webmanifest)$/.test(u.pathname))return;
+ e.respondWith(caches.open(C).then(c=>c.match(r).then(hit=>{const net=fetch(r).then(async res=>{if(res.ok)await c.put(r,res.clone());return res});
+  if(hit){e.waitUntil(net.catch(()=>{}));return hit}return net})))});

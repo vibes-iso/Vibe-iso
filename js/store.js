@@ -12,8 +12,11 @@ const STORE=(()=>{
  const byId=id=>(items||[]).find(p=>p.id===id);
  const cover=p=>!p.cover_url?COVER_BASE+p.id+'.webp':/^https?:/.test(p.cover_url)?p.cover_url:COVER_BASE+p.cover_url+'.webp';
  const price=p=>p.price==null?'Price TBA':(p.currency==='USD'?'$':'')+(+p.price).toFixed(+p.price%1?2:0)+(p.currency!=='USD'?' '+p.currency:'');
- async function isAdmin(){if(admin!==null)return admin;if(!db()||!S.user){return false}
-  const {data}=await db().from('admins').select('user_id').eq('user_id',CLOUD.uid).maybeSingle();admin=!!data;return admin}
+ async function isAdmin(){if(!db()||!S.user)return false;
+  // S.user comes from local storage before the session is ready: wait for the real id first
+  for(let i=0;i<40&&!CLOUD.uid;i++){await new Promise(r=>setTimeout(r,200));if(!S.user)return false}
+  const id=CLOUD.uid;if(!id)return false;if(admin&&admin.id===id)return admin.ok;
+  const {data,error}=await db().from('admins').select('user_id').eq('user_id',id).maybeSingle();if(error)return false;admin={id,ok:!!data};return admin.ok}
  function resetAdmin(){admin=null}
  async function geo(){if(country)return country;try{const t=await (await fetch('/cdn-cgi/trace',{cache:'no-store'})).text();country=((t.match(/loc=([A-Z]{2})/)||[])[1])||''}catch(e){}return country}
  async function track(){if(!db())return;try{if(sessionStorage.getItem('viso:v'))return;sessionStorage.setItem('viso:v','1')}catch(e){}
@@ -31,7 +34,11 @@ const STORE=(()=>{
 document.head.insertAdjacentHTML('beforeend',`<style>@media (max-width:720px){
 .mbox .pd-l{padding:12px 12px 0}.pd-l .stage{padding:8px!important}.pd-img{max-height:30vh!important;box-shadow:5px 5px 0 var(--ink)!important}
 .mbox .pd-r{padding:14px 16px 0;gap:10px;border-left:0;border-top:2px solid var(--ink)}.pd-t{font-size:28px!important}.pd-d{font-size:14px!important;line-height:1.45!important}.pd-s{display:none}
-.pd-buy{position:sticky;bottom:0;background:var(--white);padding:10px 0 14px;margin-top:6px!important;gap:8px!important}.pd-buy b{font-size:34px!important}.pd-buy .btn{min-height:50px!important}}</style>`);
+.pd-buy{position:sticky;bottom:0;background:var(--white);padding:10px 0 14px;margin-top:6px!important;gap:8px!important}.pd-buy b{font-size:34px!important}.pd-buy>div{flex-wrap:nowrap!important;gap:10px!important}.pd-buy span{font-size:10px!important;letter-spacing:.8px!important;padding:6px 10px!important}.pd-buy .btn{min-height:50px!important}
+.mbox{max-height:calc(100dvh - 40px)}
+.adm-h{gap:10px!important}.adm-h h1{flex:0 0 100%!important;font-size:clamp(40px,12.5vw,64px)!important;margin-bottom:6px}.adm-h .btn{flex:1 1 0;padding:0 8px!important;font-size:12px!important;white-space:nowrap;min-height:46px!important}.adm-h #admNew{flex:1 0 100%;order:-1}.adm-h h1{order:-2}
+.adm-k{grid-template-columns:1fr 1fr!important;gap:10px!important}.adm-k .panel{padding:14px!important}.adm-k .lbl{font-size:10px!important;letter-spacing:1.5px!important}}
+@media (max-width:720px) and (max-height:700px){.pd-img{max-height:22vh!important}.mbox .pd-r{gap:7px}}</style>`);
 const SWC2={REVIT:'#6A3DF5',PHOTOSHOP:'#FF5B3A',AUTOCAD:'#15131A'};
 function prodCard(p){return `<article class="card post" data-prod="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.title)} — open details" style="cursor:pointer"><img class="sk" onload="this.classList.remove('sk')" src="${esc(STORE.cover(p))}" alt="${esc(p.title)} cover" loading="lazy" width="900" height="900" style="border-radius:0;display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-bottom:2px solid var(--ink)"><div class="pmeta"><span class="lbl" style="font-size:10px;border:1.5px solid ${SWC2[p.software]||'#15131A'};color:${SWC2[p.software]||'#15131A'};border-radius:999px;padding:3px 8px">${esc(p.software)}</span><h3 style="margin-top:10px">${esc(p.title)}</h3><div class="mute" style="font-size:13px;font-weight:600">${esc(p.subtitle||'')}</div><div class="prow" style="justify-content:space-between"><b style="font-size:22px">${STORE.price(p)}</b><button class="btn pri sm" data-sbuy="${esc(p.id)}">BUY</button></div></div></article>`}
 // home page cards keep working: they come from the old PACKS list, mapped onto the live products
@@ -84,8 +91,8 @@ async function adminView(){
  if(st.error){app.innerHTML=`<section class="wrap sec"><div class="panel">Could not load the dashboard: ${esc(st.error.message)}</div></section>`;return}
  const s=st.data,files={};(pf.data||[]).forEach(f=>files[f.product_id]=f.download_url);const prods=pr.data||[];window.__adm={prods,files};
  const ig=+((s.settings||{}).instagram_followers||0);
- app.innerHTML=`<section class="wrap" style="padding-block:36px 6px"><div class="lbl v">PRIVATE · VIBE STUDIO</div><div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:10px"><h1 style="font-size:clamp(44px,6.5vw,92px);letter-spacing:-.04em;line-height:.92;flex:1">DASH<span class="v">BOARD.</span></h1><button class="btn" id="admRef" style="min-height:48px">↻ REFRESH</button><button class="btn" id="admCsv" style="min-height:48px">⬇ ORDERS CSV</button><button class="btn pri" id="admNew" style="min-height:48px">+ NEW PRODUCT</button></div></section>
- <section class="wrap" style="padding-block:14px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+ app.innerHTML=`<section class="wrap" style="padding-block:36px 6px"><div class="lbl v">PRIVATE · VIBE STUDIO</div><div class="adm-h" style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:10px"><h1 style="font-size:clamp(44px,6.5vw,92px);letter-spacing:-.04em;line-height:.92;flex:1 0 auto">DASH<span class="v">BOARD.</span></h1><button class="btn" id="admRef" style="min-height:48px">↻ REFRESH</button><button class="btn" id="admCsv" style="min-height:48px">⬇ ORDERS CSV</button><button class="btn pri" id="admNew" style="min-height:48px">+ NEW PRODUCT</button></div></section>
+ <section class="wrap" style="padding-block:14px"><div class="adm-k" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
   ${kpi('REVENUE (PAID)',money(s.revenue),s.paid+' paid orders','var(--violet);color:var(--white)')}
   ${kpi('DOWNLOADS',fmt(s.orders),'value '+money(s.potential)+' at list price')}
   ${kpi('ACCOUNTS',fmt(s.users),'+'+s.users_30d+' in 30 days')}
