@@ -117,14 +117,26 @@ const VIBO=(()=>{
  const phone=()=>matchMedia('(max-width:760px)').matches;
  function home(){const s=bt.offsetWidth||86,v=S.route==='studio'&&!phone()&&document.querySelector('#vp');if(v){const r=v.getBoundingClientRect();return[r.left+10,Math.min(innerHeight,r.bottom)-s-58]}return[innerWidth-s-(phone()?6:16),innerHeight-s-(phone()?10:14)]}
  function placeFixed(){if(hidden){const v=S.route==='studio'&&!phone()&&document.querySelector('#vp');if(v){const r=v.getBoundingClientRect();xb.style.left=r.left+14+'px';xb.style.right='auto';xb.style.bottom=Math.max(0,innerHeight-r.bottom)+46+'px'}else xb.style.left=xb.style.right=xb.style.bottom=''}if(!open)return;const s=bt.offsetWidth,[x,y]=home();if(phone())return;const left=x<innerWidth/2;pn.style.left=(left?Math.min(x+6,innerWidth-388):Math.max(12,x+s-372))+'px';pn.style.bottom=(innerHeight-y+6)+'px';pn.style.maxHeight=Math.min(560,y-86)+'px'}
- let guide=null,raf=0,last=0;
- function frame(t){raf=0;if(hidden||document.hidden)return;raf=requestAnimationFrame(frame);if(t-last<30)return;const dt=Math.min(60,t-last);last=t;
-  let H=home();if(guide&&guide.r){const r=guide.r,s=bt.offsetWidth,big=r.width>innerWidth*.4;H=big?[r.left+r.width*.5-s*1.4,r.top+Math.min(r.height*.24,170)]:r.left>innerWidth/2?[r.left-s-8,r.top+r.height/2-s/2]:[r.right+8,r.top+r.height/2-s/2];H[0]=Math.max(4,Math.min(innerWidth-s-4,H[0]));H[1]=Math.max(4,Math.min(innerHeight-s-4,H[1]))}
-  if(pos.x<0){pos.x=H[0];pos.y=H[1]}const k=still?1:1-Math.pow(.004,dt/1000*1.6);pos.x+=(H[0]-pos.x)*k;pos.y+=(H[1]-pos.y)*k;
-  const s=bt.offsetWidth,bob=still?0:Math.sin(t/620)*4,vx=(H[0]-pos.x);bt.style.transform=`translate(${pos.x}px,${pos.y+bob}px) rotate(${still?0:Math.max(-14,Math.min(14,vx*.05))}deg)`;
-  if(guide&&guide.r){const r=guide.r,cx=pos.x+s/2,cy=pos.y+s/2;aim(Math.max(r.left,Math.min(r.right,cx)),r.top+r.height/2)}else if(t-lastMove>5000&&!still){look.tx=Math.sin(t/1900)*.45;look.ty=Math.sin(t/2700)*.2}
-  look.x+=(look.tx-look.x)*.16;look.y+=(look.ty-look.y)*.16;if(t>nextBlink){const d=(t-nextBlink)/170;blink=d<1?Math.sin(d*Math.PI):0;if(d>=1)nextBlink=t+1800+Math.random()*3200}
-  paint(t);if(guide)track();if(tip.classList.contains('on'))tipAt()}
+ let guide=null,raf=0,last=0,lastPaint=0,fly=null,calmN=0;
+ const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+ // Moves at the full frame rate of the screen. A new place far away = one eased flight with a small arc.
+ // The flight waits until the page has finished drawing (three quick frames), so opening the Studio does not make it stutter.
+ function frame(t){raf=0;if(hidden||document.hidden)return;raf=requestAnimationFrame(frame);const real=t-last,dt=Math.min(34,real);last=t;const s=bt.offsetWidth;
+  let H=home();if(guide&&guide.r){const r=guide.r,big=r.width>innerWidth*.4;H=big?[r.left+r.width*.5-s*1.4,r.top+Math.min(r.height*.24,170)]:r.left>innerWidth/2?[r.left-s-8,r.top+r.height/2-s/2]:[r.right+8,r.top+r.height/2-s/2];H[0]=Math.max(4,Math.min(innerWidth-s-4,H[0]));H[1]=Math.max(4,Math.min(innerHeight-s-4,H[1]))}
+  if(pos.x<0){pos.x=H[0];pos.y=H[1]}
+  let lean=0;const gap=Math.hypot(H[0]-pos.x,H[1]-pos.y);
+  if(still){pos.x=H[0];pos.y=H[1];fly=null}
+  else if(fly){if(Math.hypot(H[0]-fly.b[0],H[1]-fly.b[1])>30){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:fly.up*.4}}
+   fly.b=H;fly.k=Math.min(1,fly.k+dt/fly.d);const e=ease(fly.k),x0=pos.x;pos.x=fly.a[0]+(H[0]-fly.a[0])*e;pos.y=fly.a[1]+(H[1]-fly.a[1])*e-Math.sin(Math.PI*e)*fly.up;lean=Math.max(-16,Math.min(16,(pos.x-x0)/Math.max(8,dt)*9));if(fly.k>=1)fly=null}
+  else if(gap>60){calmN=real<30?calmN+1:0;if(calmN>=3||t-(frame.w||(frame.w=t))>900){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:Math.min(70,gap*.09)};calmN=0;frame.w=0}}
+  else{frame.w=0;const k=1-Math.exp(-dt/90);pos.x+=(H[0]-pos.x)*k;pos.y+=(H[1]-pos.y)*k}
+  tilt+=(lean-tilt)*(1-Math.exp(-dt/110));const bob=still?0:Math.sin(t/620)*4;bt.style.transform=`translate3d(${pos.x.toFixed(2)}px,${(pos.y+bob).toFixed(2)}px,0) rotate(${tilt.toFixed(2)}deg)`;
+  if(guide&&guide.r){const r=guide.r,cx=pos.x+s/2;aim(Math.max(r.left,Math.min(r.right,cx)),r.top+r.height/2)}else if(fly){look.tx=Math.sign(fly.b[0]-fly.a[0])*.8;look.ty=0}else if(t-lastMove>5000&&!still){look.tx=Math.sin(t/1900)*.45;look.ty=Math.sin(t/2700)*.2}
+  const lk=1-Math.exp(-dt/150);look.x+=(look.tx-look.x)*lk;look.y+=(look.ty-look.y)*lk;if(t>nextBlink){const d=(t-nextBlink)/170;blink=d<1?Math.sin(d*Math.PI):0;if(d>=1)nextBlink=t+1800+Math.random()*3200}
+  // the face itself needs fewer repaints when nothing is going on
+  if(fly||blink||t<talk||Math.abs(look.tx-look.x)+Math.abs(look.ty-look.y)>.01||t-lastPaint>60){paint(t);lastPaint=t}
+  if(guide)track();if(tip.classList.contains('on'))tipAt()}
+ let tilt=0;
  function wake(){if(!raf&&!hidden&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}}
  function aim(x,y){const s=bt.offsetWidth/2,dx=x-pos.x-s,dy=y-pos.y-s,d=Math.hypot(dx,dy)||1,m=Math.min(1,d/220);look.tx=dx/d*m;look.ty=dy/d*m}
  const seen=e=>{if(e.pointerType==='touch'&&e.type==='pointermove')return;lastMove=performance.now();if(!(guide&&guide.r))aim(e.clientX,e.clientY)};
@@ -152,7 +164,7 @@ const VIBO=(()=>{
  function hideTip(){tip.classList.remove('on','go')}
  // ---- guided steps
  const find=t=>typeof t==='function'?t():[...document.querySelectorAll(t)].find(e=>e.offsetParent||e.tagName==='CANVAS');
- function track(){const s=guide.s[guide.i],el=find(s.t);if(!el){guide.miss=(guide.miss||0)+1;guide.r=null;ring.style.display='none';if(guide.miss>90)stop();return}guide.miss=0;guide.el=el;const r=guide.r=el.getBoundingClientRect(),g=r.width>innerWidth*.4?-6:5;Object.assign(ring.style,{display:'block',left:r.left-g+'px',top:r.top-g+'px',width:r.width+2*g+'px',height:r.height+2*g+'px'})}
+ function track(){const s=guide.s[guide.i],el=find(s.t);if(!el){if(document.querySelector('#modal.open #auF,#modal.open #proNo')){stop();return}const n=performance.now();guide.miss=guide.miss||n;guide.r=null;ring.style.display='none';if(n-guide.miss>2800)stop();return}guide.miss=0;guide.el=el;const r=guide.r=el.getBoundingClientRect(),g=r.width>innerWidth*.4?-6:5;Object.assign(ring.style,{display:'block',left:r.left-g+'px',top:r.top-g+'px',width:r.width+2*g+'px',height:r.height+2*g+'px'})}
  function step(i){if(!guide)return;while(i<guide.s.length&&guide.s[i].skip&&guide.s[i].skip())i++;if(i>=guide.s.length)return finish();guide.i=i;guide.miss=0;const s=guide.s[i],lastS=i===guide.s.length-1;tip.innerHTML=`${esc(s.x)}<div class="vg"><button type="button" data-vnext>${lastS?u('done'):u('next')}</button>${lastS?'':`<button type="button" class="w" data-vstop>${u('stop')}</button>`}</div>`;tip.classList.add('on','go');speak();setTimeout(()=>{if(!guide)return;const el=find(s.t);if(el&&el.scrollIntoView&&el.tagName!=='CANVAS'&&el.getBoundingClientRect().height<innerHeight*.6)el.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'})},60)}
  function begin(e){setOpen(false);const run=()=>{guide={s:e.s,i:0};bt.classList.add('go');if(e.pre)try{setSel([]);document.activeElement&&document.activeElement.blur()}catch(x){}step(0)};const want=e.st?'#studio':e.go;if(want&&location.hash!==want){location.hash=want;setTimeout(run,450)}else run()}
  function finish(){cheer(1800);stop()}
