@@ -105,14 +105,26 @@ const VIBO=(()=>{
  // ---- the cube: 8 corners, visible faces only, face drawn on the front plane
  const look={x:0,y:0,tx:0,ty:0},pos={x:-1,y:-1,tx:0,ty:0};let mood='',moodT=0,blink=0,nextBlink=2500,lastMove=0,talk=0;
  const FC=[[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],[[0,0,-1],[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]]],[[1,0,0],[[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]]],[[-1,0,0],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]],[[0,-1,0],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],[[0,1,0],[[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]]]];
- function paint(t){const D=Math.min(2,devicePixelRatio||1),w=bt.clientWidth*D;if(!w)return;if(cv.width!==w){cv.width=cv.height=w}const R=w*.245,ya=look.x*.62-.16,pa=.36+look.y*.34,cy=Math.cos(ya),sy=Math.sin(ya),cp=Math.cos(pa),sp=Math.sin(pa);
+ function paint(t){const D=Math.min(2,devicePixelRatio||1),w=bt.clientWidth*D;if(!w)return;if(cv.width!==w){cv.width=cv.height=w}const R=w*.245,ya=look.x*.62-.16+turn,pa=.36+look.y*.34,cy=Math.cos(ya),sy=Math.sin(ya),cp=Math.cos(pa),sp=Math.sin(pa);
   const rot=([x,y,z])=>{const X=x*cy+z*sy,Z=-x*sy+z*cy;return[X,y*cp+Z*sp,-y*sp+Z*cp]},pr=v=>{const q=rot(v);return[w/2+q[0]*R,w/2+q[1]*R]};
   c2.clearRect(0,0,w,w);c2.lineJoin='round';c2.lineWidth=w*.03;c2.strokeStyle='#15131A';
   for(const [n,vs] of FC){const q=rot(n);if(q[2]<=.02)continue;c2.beginPath();vs.forEach((v,i)=>{const s=pr(v);i?c2.lineTo(s[0],s[1]):c2.moveTo(s[0],s[1])});c2.closePath();c2.fillStyle=n[2]===1?'#643AE8':n[1]?'#6A3DF5':'#5833CF';c2.fill();c2.stroke()}
   const o=pr([0,0,1]),ax=pr([1,0,1]),ay=pr([0,1,1]);c2.save();c2.setTransform(ax[0]-o[0],ax[1]-o[1],ay[0]-o[0],ay[1]-o[1],o[0],o[1]);
-  const lx=look.x*.09,ly=look.y*.08,h=mood&&t<moodT;c2.fillStyle=c2.strokeStyle='#FBF9F5';c2.lineCap='round';c2.lineWidth=.1;
-  for(const s of[-1,1]){const x=s*.42+lx,y=-.1+ly;if(h){c2.beginPath();c2.arc(x,y+.05,.15,Math.PI*1.1,Math.PI*1.9);c2.stroke()}else{const H=Math.max(.05,.4*(1-blink));c2.beginPath();c2.roundRect(x-.12,y-H/2,.24,H,Math.min(.12,H/2));c2.fill()}}
-  c2.beginPath();if(h||t<talk){const m=h?.2:.08+.1*Math.abs(Math.sin(t/90));c2.fillStyle='#15131A';c2.lineWidth=.05;c2.ellipse(lx,.38+ly,.2,m,0,0,7);c2.fill();c2.stroke()}else{c2.lineWidth=.08;c2.arc(lx,.26+ly,.15,Math.PI*.14,Math.PI*.86);c2.stroke()}c2.restore()}
+  const lx=look.x*.09,ly=look.y*.08,M=mood&&t<moodT?mood:'',W='#FBF9F5',K='#15131A';c2.fillStyle=c2.strokeStyle=W;c2.lineCap=c2.lineJoin='round';c2.lineWidth=.1;
+  const arc=(x,y,r,a,b)=>{c2.beginPath();c2.arc(x,y,r,Math.PI*a,Math.PI*b);c2.stroke()},ln=(...q)=>{c2.beginPath();q.forEach((v,i)=>i?c2.lineTo(v[0],v[1]):c2.moveTo(v[0],v[1]));c2.stroke()};
+  for(const s of[-1,1]){const x=s*.42+lx,y=-.1+ly;
+   if(M==='happy'||(M==='wink'||M==='tongue')&&s>0)arc(x,y+.05,.15,1.1,1.9);
+   else if(M==='dizzy'){ln([x-.13,y-.13],[x+.13,y+.13]);ln([x+.13,y-.13],[x-.13,y+.13])}
+   else if(M==='squint')ln([x+s*.13,y-.13],[x-s*.1,y],[x+s*.13,y+.13]);
+   else if(M==='love'){const p=1+.12*Math.sin(t/90),r=.2*p;c2.fillStyle='#FF5B3A';c2.beginPath();c2.moveTo(x,y+r);c2.bezierCurveTo(x-r*1.7,y,x-r*.9,y-r*1.25,x,y-r*.35);c2.bezierCurveTo(x+r*.9,y-r*1.25,x+r*1.7,y,x,y+r);c2.fill();c2.lineWidth=.045;c2.stroke();c2.lineWidth=.1;c2.fillStyle=W}
+   else if(M==='wow'){c2.beginPath();c2.arc(x,y,.21,0,7);c2.fill();c2.fillStyle=K;c2.beginPath();c2.arc(x+look.x*.06,y+look.y*.05,.09,0,7);c2.fill();c2.fillStyle=W}
+   else{const H=Math.max(.05,.4*(1-blink));c2.beginPath();c2.roundRect(x-.12,y-H/2,.24,H,Math.min(.12,H/2));c2.fill()}}
+  const mouth=(w,h)=>{c2.fillStyle=K;c2.lineWidth=.05;c2.beginPath();c2.ellipse(lx,.38+ly,w,h,0,0,7);c2.fill();c2.stroke()};
+  if(M==='tongue'){c2.lineWidth=.08;arc(lx,.24+ly,.2,.1,.9);c2.fillStyle='#FF5B3A';c2.lineWidth=.045;c2.beginPath();c2.roundRect(lx-.02,.42+ly,.2,.24,.1);c2.fill();c2.stroke()}
+  else if(M==='wow')mouth(.13,.17);else if(M==='dizzy'){c2.lineWidth=.07;ln([lx-.22,.4+ly],[lx-.11,.33+ly],[lx,.4+ly],[lx+.11,.33+ly],[lx+.22,.4+ly])}
+  else if(M==='squint')mouth(.22,.13+.05*Math.sin(t/50));
+  else if(M==='happy'||t<talk)mouth(.2,M?.2:.08+.1*Math.abs(Math.sin(t/90)));else{c2.lineWidth=.08;arc(lx,.26+ly,.15,.14,.86)}
+  c2.restore()}
  // ---- where he waits: bottom right, or the drawing corner in the Studio
  const phone=()=>matchMedia('(max-width:760px)').matches;
  function home(){const s=bt.offsetWidth||86,v=S.route==='studio'&&!phone()&&document.querySelector('#vp');if(v){const r=v.getBoundingClientRect();return[r.left+10,Math.min(innerHeight,r.bottom)-s-58]}return[innerWidth-s-(phone()?6:16),innerHeight-s-(phone()?10:14)]}
@@ -130,11 +142,11 @@ const VIBO=(()=>{
    fly.b=H;fly.k=Math.min(1,fly.k+dt/fly.d);const e=ease(fly.k),x0=pos.x;pos.x=fly.a[0]+(H[0]-fly.a[0])*e;pos.y=fly.a[1]+(H[1]-fly.a[1])*e-Math.sin(Math.PI*e)*fly.up;lean=Math.max(-16,Math.min(16,(pos.x-x0)/Math.max(8,dt)*9));if(fly.k>=1)fly=null}
   else if(gap>60){calmN=real<30?calmN+1:0;if(calmN>=3||t-(frame.w||(frame.w=t))>900){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:Math.min(70,gap*.09)};calmN=0;frame.w=0}}
   else{frame.w=0;const k=1-Math.exp(-dt/90);pos.x+=(H[0]-pos.x)*k;pos.y+=(H[1]-pos.y)*k}
-  tilt+=(lean-tilt)*(1-Math.exp(-dt/110));const bob=still?0:Math.sin(t/620)*4;bt.style.transform=`translate3d(${pos.x.toFixed(2)}px,${(pos.y+bob).toFixed(2)}px,0) rotate(${tilt.toFixed(2)}deg)`;
+  tilt+=(lean-tilt)*(1-Math.exp(-dt/110));const wob=motion(t),bob=(still?0:Math.sin(t/620)*4)-hop;bt.style.transform=`translate3d(${pos.x.toFixed(2)}px,${(pos.y+bob).toFixed(2)}px,0) rotate(${(tilt+wob).toFixed(2)}deg)`;
   if(guide&&guide.r){const r=guide.r,cx=pos.x+s/2;aim(Math.max(r.left,Math.min(r.right,cx)),r.top+r.height/2)}else if(fly){look.tx=Math.sign(fly.b[0]-fly.a[0])*.8;look.ty=0}else if(t-lastMove>5000&&!still){look.tx=Math.sin(t/1900)*.45;look.ty=Math.sin(t/2700)*.2}
   const lk=1-Math.exp(-dt/150);look.x+=(look.tx-look.x)*lk;look.y+=(look.ty-look.y)*lk;if(t>nextBlink){const d=(t-nextBlink)/170;blink=d<1?Math.sin(d*Math.PI):0;if(d>=1)nextBlink=t+1800+Math.random()*3200}
   // the face itself needs fewer repaints when nothing is going on
-  if(fly||blink||t<talk||Math.abs(look.tx-look.x)+Math.abs(look.ty-look.y)>.01||t-lastPaint>60){paint(t);lastPaint=t}
+  if(fly||blink||act||t<talk||t<moodT||Math.abs(look.tx-look.x)+Math.abs(look.ty-look.y)>.01||t-lastPaint>60){paint(t);lastPaint=t}
   if(guide)track();if(tip.classList.contains('on'))tipAt()}
  let tilt=0;
  function wake(){if(!raf&&!hidden&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}}
@@ -142,6 +154,13 @@ const VIBO=(()=>{
  const seen=e=>{if(e.pointerType==='touch'&&e.type==='pointermove')return;lastMove=performance.now();if(!(guide&&guide.r))aim(e.clientX,e.clientY)};
  addEventListener('pointermove',seen,{passive:true});addEventListener('pointerdown',seen,{passive:true});document.addEventListener('visibilitychange',wake);addEventListener('resize',placeFixed);
  function tipAt(){const s=bt.offsetWidth,w=tip.offsetWidth,h=tip.offsetHeight;let x=pos.x+s/2-w/2,y=pos.y-h-2;if(y<8){y=pos.y+s+2}const r=guide&&guide.r;if(r&&r.width<innerWidth*.4&&x<r.right&&x+w>r.left&&y<r.bottom&&y+h>r.top){y=r.bottom+10;if(y+h>innerHeight-8)y=r.top-h-10}tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+'px'}
+ // hover: now and then he pulls a face, with a small move. Never the same twice in a row, never while he is busy.
+ let turn=0,hop=0,act=null,nextFace=0,lastFace='';
+ const FACES=[['wink','nod'],['tongue','wiggle'],['wow','hop'],['love','hop'],['dizzy','spin'],['squint','wiggle'],['happy','spin']];
+ bt.addEventListener('pointerenter',e=>{const now=performance.now();if(e.pointerType!=='mouse'||open||guide||fly||now<nextFace||now<moodT)return;if(Math.random()<.35){nextFace=now+2500;return}
+  const L=FACES.filter(f=>f[0]!==lastFace),f=L[Math.floor(Math.random()*L.length)];face(f[0],f[1]);nextFace=now+9000+Math.random()*9000});
+ function face(m,a){lastFace=mood=m;moodT=performance.now()+(m==='dizzy'?1900:1500);act=still?null:{a,t:performance.now()}}
+ function motion(t){turn=hop=0;if(!act)return 0;const D={spin:760,hop:620,wiggle:700,nod:520}[act.a],k=(t-act.t)/D;if(k>=1){act=null;return 0}if(act.a==='spin'){turn=ease(k)*Math.PI*2;return 0}if(act.a==='hop'){hop=Math.abs(Math.sin(k*Math.PI*2))*(1-k)*22;return 0}return act.a==='nod'?Math.sin(k*Math.PI)*12:Math.sin(k*Math.PI*6)*(1-k)*11}
  const cheer=(ms=1300)=>{mood='happy';moodT=performance.now()+ms},speak=(ms=1600)=>{talk=performance.now()+ms};
  // ---- panel
  const chip=id=>{let t,extra='';if(SP[id])t=SP[id].q;else if(id[0]==='k'){const p=STORE.byId(id.slice(2));if(!p)return'';t=p.title;extra=p.price==null?'':`<b>${STORE.onSale(p)?`<s>${esc(STORE.amt(p.price,p))}</s><span class="r">${esc(STORE.price(p))}</span>`:esc(STORE.price(p))}</b>`}else{const e=byId(id);if(!e)return'';t=e.q}return`<button type="button" data-vq="${esc(id)}"><span>${esc(t)}</span>${extra}</button>`};
@@ -224,4 +243,4 @@ const VIBO=(()=>{
  document.addEventListener('change',e=>{if(e.target.id==='sunAz'||e.target.id==='sunAlt')say('sun')},true);
  bt.style.display=hidden?'none':'';xb.style.display=hidden?'':'none';bt.setAttribute('aria-label','Ask Vibo');wake();setTimeout(placeFixed,200);
  if(!hidden&&!LSG('met',0))setTimeout(()=>{if(open||guide||hidden||document.querySelector('#modal.open,#a2hs'))return;tip.textContent=u('ask');tip.style.cursor='pointer';tip.classList.add('on');cheer();speak();setTimeout(()=>{if(!guide)hideTip();tip.style.cursor=''},6000)},4500);
- return{say,ids:()=>[...KB.map(e=>e.id),...Object.keys(SP),...packs().map(p=>'k:'+p.id)],pick,open:()=>setOpen(true),hide:()=>setHidden(true),show:()=>setHidden(false)}})();
+ return{say,face,get mood(){return performance.now()<moodT?mood:''},ids:()=>[...KB.map(e=>e.id),...Object.keys(SP),...packs().map(p=>'k:'+p.id)],pick,open:()=>setOpen(true),hide:()=>setHidden(true),show:()=>setHidden(false)}})();
