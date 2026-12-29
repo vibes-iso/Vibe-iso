@@ -8,6 +8,8 @@ const VIBO=(()=>{
  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  let hidden=LSG('hidden',false),open=false;
  const UI={hi:"Hi, I'm Vibo. What do you need?",more:'All questions',back:'Start over',show:'Show me',next:'Next',done:'Got it',stop:'Stop',hide:'Hide Vibo',ask:'Hi! Need help?',desk:'The Studio needs a mouse and a bigger screen, so try this on your computer.',rel:'What next?',open:'Open the pack'},u=k=>UI[k];
+ // sounds go through SFX, so the site's sound switch covers them; browsers allow sound only after a first click
+ const snd=k=>{const a=navigator.userActivation;if(SFX.on()&&(!a||a.hasBeenActive)&&SFX['v'+k])SFX['v'+k]()};
  // ---- step helpers
  const lib=n=>()=>[...document.querySelectorAll('#libBody [data-lib]')].find(e=>e.innerText.replace('PRO','').trim()===n),btn=t=>()=>[...document.querySelectorAll('#mbox button')].find(e=>e.offsetParent&&e.innerText.trim().toLowerCase()===t.toLowerCase());
  const tab=(n,x)=>({t:`[data-stab="${n}"]`,skip:()=>document.querySelector(`[data-stab="${n}"].on`),x});
@@ -140,7 +142,7 @@ const VIBO=(()=>{
   if(still){pos.x=H[0];pos.y=H[1];fly=null}
   else if(fly){if(Math.hypot(H[0]-fly.b[0],H[1]-fly.b[1])>30){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:fly.up*.4}}
    fly.b=H;fly.k=Math.min(1,fly.k+dt/fly.d);const e=ease(fly.k),x0=pos.x;pos.x=fly.a[0]+(H[0]-fly.a[0])*e;pos.y=fly.a[1]+(H[1]-fly.a[1])*e-Math.sin(Math.PI*e)*fly.up;lean=Math.max(-16,Math.min(16,(pos.x-x0)/Math.max(8,dt)*9));if(fly.k>=1)fly=null}
-  else if(gap>60){calmN=real<30?calmN+1:0;if(calmN>=3||t-(frame.w||(frame.w=t))>900){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:Math.min(70,gap*.09)};calmN=0;frame.w=0}}
+  else if(gap>60){calmN=real<30?calmN+1:0;if(calmN>=3||t-(frame.w||(frame.w=t))>900){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:Math.min(70,gap*.09)};if(gap>260)snd('Fly');calmN=0;frame.w=0}}
   else{frame.w=0;const k=1-Math.exp(-dt/90);pos.x+=(H[0]-pos.x)*k;pos.y+=(H[1]-pos.y)*k}
   tilt+=(lean-tilt)*(1-Math.exp(-dt/110));const wob=motion(t),bob=(still?0:Math.sin(t/620)*4)-hop;bt.style.transform=`translate3d(${pos.x.toFixed(2)}px,${(pos.y+bob).toFixed(2)}px,0) rotate(${(tilt+wob).toFixed(2)}deg)`;
   if(guide&&guide.r){const r=guide.r,cx=pos.x+s/2;aim(Math.max(r.left,Math.min(r.right,cx)),r.top+r.height/2)}else if(fly){look.tx=Math.sign(fly.b[0]-fly.a[0])*.8;look.ty=0}else if(t-lastMove>5000&&!still){look.tx=Math.sin(t/1900)*.45;look.ty=Math.sin(t/2700)*.2}
@@ -159,12 +161,12 @@ const VIBO=(()=>{
  const FACES=[['wink','nod'],['tongue','wiggle'],['wow','hop'],['love','hop'],['dizzy','spin'],['squint','wiggle'],['happy','spin']];
  bt.addEventListener('pointerenter',e=>{const now=performance.now();if(e.pointerType!=='mouse'||open||guide||fly||now<nextFace||now<moodT)return;if(Math.random()<.35){nextFace=now+2500;return}
   const L=FACES.filter(f=>f[0]!==lastFace),f=L[Math.floor(Math.random()*L.length)];face(f[0],f[1]);nextFace=now+9000+Math.random()*9000});
- function face(m,a){lastFace=mood=m;moodT=performance.now()+(m==='dizzy'?1900:1500);act=still?null:{a,t:performance.now()}}
+ function face(m,a){snd(m);lastFace=mood=m;moodT=performance.now()+(m==='dizzy'?1900:1500);act=still?null:{a,t:performance.now()}}
  function motion(t){turn=hop=0;if(!act)return 0;const D={spin:760,hop:620,wiggle:700,nod:520}[act.a],k=(t-act.t)/D;if(k>=1){act=null;return 0}if(act.a==='spin'){turn=ease(k)*Math.PI*2;return 0}if(act.a==='hop'){hop=Math.abs(Math.sin(k*Math.PI*2))*(1-k)*22;return 0}return act.a==='nod'?Math.sin(k*Math.PI)*12:Math.sin(k*Math.PI*6)*(1-k)*11}
  const cheer=(ms=1300)=>{mood='happy';moodT=performance.now()+ms},speak=(ms=1600)=>{talk=performance.now()+ms};
  // ---- panel
  const chip=id=>{let t,extra='';if(SP[id])t=SP[id].q;else if(id[0]==='k'){const p=STORE.byId(id.slice(2));if(!p)return'';t=p.title;extra=p.price==null?'':`<b>${STORE.onSale(p)?`<s>${esc(STORE.amt(p.price,p))}</s><span class="r">${esc(STORE.price(p))}</span>`:esc(STORE.price(p))}</b>`}else{const e=byId(id);if(!e)return'';t=e.q}return`<button type="button" data-vq="${esc(id)}"><span>${esc(t)}</span>${extra}</button>`};
- function shell(body,back){pn.innerHTML=`<div class="vh"><b>Vibo</b><button type="button" data-vclose aria-label="Close">✕</button></div><div class="vb" aria-live="polite">${body}</div><div class="vz"><button type="button" ${back?'data-vback':'data-vall'}>${back?u('back'):u('more')}</button><button type="button" data-vhide>${u('hide')}</button></div>`;pn.querySelector('.vb').scrollTop=0;placeFixed()}
+ function shell(body,back){pn.innerHTML=`<div class="vh"><b>Vibo</b><button type="button" data-vsnd aria-label="Sounds" aria-pressed="${SFX.on()}" style="display:grid;place-items:center;padding:0">${IC_SND(SFX.on())}</button><button type="button" data-vclose aria-label="Close">✕</button></div><div class="vb" aria-live="polite">${body}</div><div class="vz"><button type="button" ${back?'data-vback':'data-vall'}>${back?u('back'):u('more')}</button><button type="button" data-vhide>${u('hide')}</button></div>`;pn.querySelector('.vb').scrollTop=0;placeFixed()}
  let view=null;const top=()=>{view=top;shell(`<p>${esc(u('hi'))}</p><div class="vc">${(TOP[S.route]||TOP.home).map(chip).join('')}</div>`)};
  const all=()=>{view=all;const sec=g=>KB.filter(e=>e.g===g).map(e=>chip(e.id)).join('')+(g==='store'?Object.keys(SP).filter(k=>k[0]==='p').map(chip).join(''):'');shell(Object.keys(GR).map(g=>`<div class="vl">${esc(GR[g])}</div><div class="vc">${sec(g)}</div>`).join('')+`<div class="vl">EVERY PACK</div><div class="vc">${packs().map(p=>chip('k:'+p.id)).join('')}</div>`,1)};
  // the conversation: every pick adds a question and its answer, and ends with the next questions
@@ -184,18 +186,18 @@ const VIBO=(()=>{
  // ---- guided steps
  const find=t=>typeof t==='function'?t():[...document.querySelectorAll(t)].find(e=>e.offsetParent||e.tagName==='CANVAS');
  function track(){const s=guide.s[guide.i],el=find(s.t);if(!el){if(document.querySelector('#modal.open #auF,#modal.open #proNo')){stop();return}const n=performance.now();guide.miss=guide.miss||n;guide.r=null;ring.style.display='none';if(n-guide.miss>2800)stop();return}guide.miss=0;guide.el=el;const r=guide.r=el.getBoundingClientRect(),g=r.width>innerWidth*.4?-6:5;Object.assign(ring.style,{display:'block',left:r.left-g+'px',top:r.top-g+'px',width:r.width+2*g+'px',height:r.height+2*g+'px'})}
- function step(i){if(!guide)return;while(i<guide.s.length&&guide.s[i].skip&&guide.s[i].skip())i++;if(i>=guide.s.length)return finish();guide.i=i;guide.miss=0;const s=guide.s[i],lastS=i===guide.s.length-1;tip.innerHTML=`${esc(s.x)}<div class="vg"><button type="button" data-vnext>${lastS?u('done'):u('next')}</button>${lastS?'':`<button type="button" class="w" data-vstop>${u('stop')}</button>`}</div>`;tip.classList.add('on','go');speak();setTimeout(()=>{if(!guide)return;const el=find(s.t);if(el&&el.scrollIntoView&&el.tagName!=='CANVAS'&&el.getBoundingClientRect().height<innerHeight*.6)el.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'})},60)}
+ function step(i){if(!guide)return;while(i<guide.s.length&&guide.s[i].skip&&guide.s[i].skip())i++;if(i>=guide.s.length)return finish();guide.i=i;guide.miss=0;if(i)snd('Step');const s=guide.s[i],lastS=i===guide.s.length-1;tip.innerHTML=`${esc(s.x)}<div class="vg"><button type="button" data-vnext>${lastS?u('done'):u('next')}</button>${lastS?'':`<button type="button" class="w" data-vstop>${u('stop')}</button>`}</div>`;tip.classList.add('on','go');speak();setTimeout(()=>{if(!guide)return;const el=find(s.t);if(el&&el.scrollIntoView&&el.tagName!=='CANVAS'&&el.getBoundingClientRect().height<innerHeight*.6)el.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'})},60)}
  function begin(e){setOpen(false);const run=()=>{guide={s:e.s,i:0};bt.classList.add('go');if(e.pre)try{setSel([]);document.activeElement&&document.activeElement.blur()}catch(x){}step(0)};const want=e.st?'#studio':e.go;if(want&&location.hash!==want){location.hash=want;setTimeout(run,450)}else run()}
- function finish(){cheer(1800);stop()}
+ function finish(){snd('Done');cheer(1800);stop()}
  function stop(){guide=null;bt.classList.remove('go');ring.style.display='none';hideTip()}
  // a click on the ringed control moves the guide on
  document.addEventListener('click',ev=>{if(!guide||!guide.el||tip.contains(ev.target)||bt.contains(ev.target))return;const big=guide.el.id==='vc'||guide.el.id==='props'||guide.el.id==='libBody';if(!big&&guide.el.contains(ev.target)){const i=guide.i;setTimeout(()=>{if(guide&&guide.i===i)step(i+1)},260)}},true);
  addEventListener('hashchange',()=>{if(guide)setTimeout(()=>{if(guide&&!find(guide.s[guide.i].t))stop()},900);if(open&&view===top)setTimeout(top,60);setTimeout(placeFixed,80)});
  addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(open){setOpen(false);bt.focus()}else if(guide)stop()});
- bt.onclick=()=>{if(guide)return stop();setOpen(!open)};xb.onclick=()=>setHidden(false);xb.setAttribute('aria-label','Show Vibo');xb.title='Vibo';
+ bt.onclick=()=>{if(guide){snd('Close');return stop()}snd(open?'Close':'Open');setOpen(!open)};xb.onclick=()=>setHidden(false);xb.setAttribute('aria-label','Show Vibo');xb.title='Vibo';
  tip.onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.vnext!==undefined)step(guide?guide.i+1:0);else if(t)stop();else if(!guide){setOpen(true)}};
  pn.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation()});
- pn.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.vq)pick(d.vq);else if('vclose'in d)setOpen(false);else if('vall'in d)load().then(all);else if('vback'in d){log=[];top()}else if('vhide'in d)setHidden(true);else if('vshow'in d)begin(log[+d.vshow].r.e);else if(d.vgo==='tut'){setOpen(false);TUT.open(TUT.here())}else if(d.vgo){setOpen(false);if(d.vgo[0]==='#')location.hash=d.vgo;else window.open(d.vgo,'_blank','noopener')}else if(d.vprod){setOpen(false);const id=d.vprod,go=()=>openProduct(id);if(S.route!=='store'){location.hash='#store';setTimeout(go,350)}else go()}});
+ pn.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!('vclose'in d||'vhide'in d||'vsnd'in d))snd('Tap');if(d.vq)pick(d.vq);else if('vclose'in d){snd('Close');setOpen(false)}else if('vsnd'in d){SFX.toggle();b.innerHTML=IC_SND(SFX.on());b.setAttribute('aria-pressed',SFX.on());const x=$('#sfxB');if(x){x.innerHTML=IC_SND(SFX.on());x.setAttribute('aria-pressed',SFX.on())}}else if('vall'in d)load().then(all);else if('vback'in d){log=[];top()}else if('vhide'in d)setHidden(true);else if('vshow'in d)begin(log[+d.vshow].r.e);else if(d.vgo==='tut'){setOpen(false);TUT.open(TUT.here())}else if(d.vgo){setOpen(false);if(d.vgo[0]==='#')location.hash=d.vgo;else window.open(d.vgo,'_blank','noopener')}else if(d.vprod){setOpen(false);const id=d.vprod,go=()=>openProduct(id);if(S.route!=='store'){location.hash='#store';setTimeout(go,350)}else go()}});
  // ---- remarks: short, rare, computer only. One line per kind of action, at least GAP apart, never while something is open.
  const SAY={
   box:["Nice box. I'm a fan of boxes.","Is that my cousin?"],
@@ -230,7 +232,7 @@ const VIBO=(()=>{
   long:["You've been at it a while. Water? Coffee?"]};
  const GAP=50000;let lastSay=0,said={},saidN=0,quipT=0;const pend=[];
  function say(k,p=1){if(!SAY[k]||hidden||open||guide||phone()||saidN>=12||Math.random()>p)return;const now=performance.now(),i=said[k]||0;if(i>=SAY[k].length||now-lastSay<GAP&&lastSay)return;if(document.querySelector('#modal.open')&&k!=='save'&&k!=='shot')return;if(ST&&ST.phase)return;
-  lastSay=now;said[k]=i+1;saidN++;tip.textContent=SAY[k][i];tip.style.cursor='pointer';tip.classList.add('on');cheer(1600);speak(1500);clearTimeout(quipT);quipT=setTimeout(()=>{if(!guide)hideTip();tip.style.cursor=''},4600)}
+  lastSay=now;said[k]=i+1;saidN++;tip.textContent=SAY[k][i];snd('Say');tip.style.cursor='pointer';tip.classList.add('on');cheer(1600);speak(1500);clearTimeout(quipT);quipT=setTimeout(()=>{if(!guide)hideTip();tip.style.cursor=''},4600)}
  // what changed in the scene since the last look
  let B0=null;const cnt=()=>{const c={n:0,mat:{},ak:{},nm:{},ids:new Set(),tall:0,m:new Map()};const g=new Set();for(const o of ST.scene||[]){c.ids.add(o.id);c.m.set(o.id,o.mat+'|'+(o.color||''));if(o.g){if(g.has(o.g))continue;g.add(o.g);c.ak[o.ak]=(c.ak[o.ak]||0)+1}else if(o.type==='tree')c.ak.tree=(c.ak.tree||0)+1;else if(o.type==='label')c.ak.label=(c.ak.label||0)+1;else{c.n++;c.nm[o.name]=(c.nm[o.name]||0)+1;if(o.h>=12)c.tall++}}return c};
  function watch(){if(typeof ST==='undefined'||S.route!=='studio'||phone()||hidden){B0=null;return}if(ST.phase||document.hidden)return;const c=cnt(),b=B0;B0=c;if(!b)return;const add=[...c.ids].filter(i=>!b.ids.has(i)).length,gone=[...b.ids].filter(i=>!c.ids.has(i)).length;

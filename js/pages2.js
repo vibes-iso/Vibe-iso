@@ -20,6 +20,21 @@ const SFX=(()=>{let AC,M;const on=()=>store.get('sfx',true);
   publish(){[523,659,784,1046].forEach((f,i)=>tone(f,{t:i*.075,type:'triangle',d:.22-i*.02,v:.3}));noise({t:.3,d:.25,v:.06,f:6000,q:.5,type:'highpass'})},
   welcome(){[392,494,587,784].forEach((f,i)=>tone(f,{t:i*.06,d:.3,v:.2}));tone(1175,{t:.24,type:'triangle',d:.35,v:.12})},
   cash(){clack(0,.6,[[2400,12,1.5],[4800,10,1]]);[2093,2637,3136].forEach((f,i)=>tone(f,{t:.06+i*.03,d:.35,v:.12}));noise({t:.06,d:.35,v:.05,f:9000,q:.5,type:'highpass'})},
+  // Vibo: tiny chirps, quieter than the Studio sounds
+  vOpen(){tone(620,{d:.07,v:.16,to:930,dt:.05});tone(930,{t:.075,d:.09,v:.14,to:1240,dt:.06})},
+  vClose(){tone(900,{d:.08,v:.34,to:600,dt:.06})},
+  vTap(){tone(1050,{d:.04,v:.24,to:1250,dt:.02})},
+  vSay(){tone(780,{d:.05,v:.1,to:900,dt:.03});tone(1040,{t:.08,d:.06,v:.1,to:1180,dt:.04})},
+  vStep(){tone(880,{d:.07,v:.32,to:1100,dt:.04})},
+  vDone(){[784,988,1319].forEach((f,i)=>tone(f,{t:i*.07,d:.12,v:.13}))},
+  vFly(){noise({d:.34,v:.3,f:500,to:1500,q:.7})},
+  vwink(){tone(1200,{d:.07,v:.36,to:1900,dt:.05});tone(1900,{t:.07,d:.05,v:.12})},
+  vtongue(){for(let i=0;i<4;i++)tone(300+i*18,{t:i*.055,type:'triangle',d:.045,v:.14,to:220})},
+  vwow(){tone(420,{d:.26,v:.4,to:1150,dt:.2})},
+  vlove(){tone(784,{d:.1,v:.12,to:830});tone(1175,{t:.11,d:.18,v:.11,to:1245})},
+  vdizzy(){for(let i=0;i<5;i++)tone(i%2?620:900,{t:i*.1,d:.1,v:.1,to:i%2?900:620,dt:.09})},
+  vsquint(){for(let i=0;i<4;i++)tone(980-i*70,{t:i*.075,d:.045,v:.12,to:1150-i*70,dt:.03})},
+  vhappy(){[660,880,1100].forEach((f,i)=>tone(f,{t:i*.065,d:.07,v:.12,to:f*1.1,dt:.04}))},
   error(){tone(220,{type:'square',d:.07,v:.12,hp:200});tone(196,{t:.09,type:'square',d:.1,v:.12,hp:200})}};
  const api={on,toggle(){store.set('sfx',!on());if(on())FX.pop();return on()}};
  for(const k in FX)api[k]=(...a)=>{if(!on())return;try{if(ac())FX[k](...a)}catch(e){}};
