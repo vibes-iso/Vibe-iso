@@ -142,7 +142,7 @@ const VIBO=(()=>{
   if(still){pos.x=H[0];pos.y=H[1];fly=null}
   else if(fly){if(Math.hypot(H[0]-fly.b[0],H[1]-fly.b[1])>30){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:fly.up*.4}}
    fly.b=H;fly.k=Math.min(1,fly.k+dt/fly.d);const e=ease(fly.k),x0=pos.x;pos.x=fly.a[0]+(H[0]-fly.a[0])*e;pos.y=fly.a[1]+(H[1]-fly.a[1])*e-Math.sin(Math.PI*e)*fly.up;lean=Math.max(-16,Math.min(16,(pos.x-x0)/Math.max(8,dt)*9));if(fly.k>=1)fly=null}
-  else if(gap>60){calmN=real<30?calmN+1:0;if(calmN>=3||t-(frame.w||(frame.w=t))>900){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:Math.min(70,gap*.09)};if(gap>260)snd('Fly');calmN=0;frame.w=0}}
+  else if(gap>60){calmN=real<30?calmN+1:0;if(calmN>=3||t-(frame.w||(frame.w=t))>900){fly={a:[pos.x,pos.y],b:H,k:0,d:Math.max(520,Math.min(1250,420+gap*.75)),up:Math.min(70,gap*.09)};calmN=0;frame.w=0}}
   else{frame.w=0;const k=1-Math.exp(-dt/90);pos.x+=(H[0]-pos.x)*k;pos.y+=(H[1]-pos.y)*k}
   tilt+=(lean-tilt)*(1-Math.exp(-dt/110));const wob=motion(t),bob=(still?0:Math.sin(t/620)*4)-hop;bt.style.transform=`translate3d(${pos.x.toFixed(2)}px,${(pos.y+bob).toFixed(2)}px,0) rotate(${(tilt+wob).toFixed(2)}deg)`;
   if(guide&&guide.r){const r=guide.r,cx=pos.x+s/2;aim(Math.max(r.left,Math.min(r.right,cx)),r.top+r.height/2)}else if(fly){look.tx=Math.sign(fly.b[0]-fly.a[0])*.8;look.ty=0}else if(t-lastMove>5000&&!still){look.tx=Math.sin(t/1900)*.45;look.ty=Math.sin(t/2700)*.2}

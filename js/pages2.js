@@ -27,7 +27,6 @@ const SFX=(()=>{let AC,M;const on=()=>store.get('sfx',true);
   vSay(){tone(780,{d:.05,v:.1,to:900,dt:.03});tone(1040,{t:.08,d:.06,v:.1,to:1180,dt:.04})},
   vStep(){tone(880,{d:.07,v:.32,to:1100,dt:.04})},
   vDone(){[784,988,1319].forEach((f,i)=>tone(f,{t:i*.07,d:.12,v:.13}))},
-  vFly(){noise({d:.34,v:.3,f:500,to:1500,q:.7})},
   vwink(){tone(1200,{d:.07,v:.36,to:1900,dt:.05});tone(1900,{t:.07,d:.05,v:.12})},
   vtongue(){for(let i=0;i<4;i++)tone(300+i*18,{t:i*.055,type:'triangle',d:.045,v:.14,to:220})},
   vwow(){tone(420,{d:.26,v:.4,to:1150,dt:.2})},
