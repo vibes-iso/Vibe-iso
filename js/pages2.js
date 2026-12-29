@@ -66,6 +66,7 @@ function home(){const top=allPosts().slice().sort((a,b)=>likesOf(b)-likesOf(a)).
  <a class="btn big no-m" href="#studio">BUILD →</a><a class="btn big desk" href="#feed">EXPLORE THE FEED →</a>
  <div class="desk mute" style="margin-top:16px;font-size:13px;font-weight:700">Building works on desktop — open VIBE ISO on your laptop.</div></div>
  <div class="fig"><canvas id="heroCv" width="1400" height="1000" role="img" aria-label="3D isometric house that looks toward your cursor"></canvas></div></section></div>
+ ${typeof TUT!=='undefined'?TUT.card():''}
  ${top.length||loadingFeed()?`<section class="wrap sec"><div class="sech"><h2>TRENDING <span class="v">NOW.</span></h2><span class="lbl mute">MOST LIKED</span></div>
  <div class="tgrid">${loadingFeed()?skCard()+skCard()+skCard():top.map(postCard).join('')}</div><div style="display:flex;justify-content:center;margin-top:28px"><a class="btn dark" style="min-height:56px;padding:0 36px;letter-spacing:3px" href="#feed">SHOW MORE IN THE FEED →</a></div></section>`:''}
  <section class="wrap sec"><div class="sech"><h2>BEST-SELLING <span class="v">PACKS.</span></h2><span class="lbl mute">REVIT · PHOTOSHOP · AUTOCAD</span></div>

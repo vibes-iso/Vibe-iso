@@ -131,7 +131,7 @@ footer.ft .ct{justify-content:flex-start;gap:8px 32px;letter-spacing:0;font-size
 .tile canvas{width:100%;height:64px}
 .vp{position:relative;overflow:hidden;background:var(--cream);touch-action:none}
 .vp canvas#vc{position:absolute;inset:0;width:100%;height:100%;cursor:default}
-.vtool{position:absolute;display:flex;gap:6px;align-items:center}
+.vtool{position:absolute;display:flex;gap:6px;align-items:center}@media (max-width:1600px){.vmode{left:calc(50% - 89px)!important}}@media (max-width:1420px){.vmode{left:auto!important;right:14px;top:68px!important;transform:none!important}#toolHint{top:126px!important}}
 .cube{top:14px;left:14px;flex-direction:column;background:rgba(251,249,245,.92);border:2px solid var(--ink);border-radius:14px;padding:10px}
 .cube svg polygon{cursor:pointer;transition:fill .15s}@media (hover:hover){.cube svg polygon:hover{fill:var(--lilac)}}
 .hud{font-size:12px;font-weight:800;letter-spacing:3px;bottom:18px}
