@@ -146,11 +146,11 @@ function publishSheet(SN){const u=S.user,def=!(u.privacy&&u.privacy.remix===fals
  <label class="perk" style="cursor:pointer;border:0"><span style="flex:1"><b style="display:block">Allow Remix</b><span class="mute" style="font-size:12px;font-weight:600">Others can open a copy in their Studio. Your post never changes.</span></span><input type="checkbox" id="pR" ${def?'checked':''} style="width:22px;height:22px;accent-color:#6A3DF5"></label>
  <div class="mute" style="font-size:12px;font-weight:700">${nObj(ST.scene)} objects · ${(JSON.stringify(SCN.pack(ST.scene)).length/1024).toFixed(1)} KB</div>
  <button class="btn pri" id="pGo" style="min-height:52px;margin-top:auto">Publish →</button></div>`;
- $('#modal').classList.add('open');let cat=guess;const pv={id:'pv',objs:ST.scene,bg:SN.bg,mode:ST.mode,sun:ST.sun};mountPost($('#pubCv'),pv,{pad:.8,now:1});
+ $('#modal').classList.add('open');let cat=guess;const pv={id:'pv',objs:ST.scene.filter(o=>!o.phid),bg:SN.bg,mode:ST.mode,sun:ST.sun};mountPost($('#pubCv'),pv,{pad:.8,now:1});
  $('#mbox').querySelectorAll('[data-pcat]').forEach(b=>b.onclick=()=>{cat=b.dataset.pcat;$('#mbox').querySelectorAll('[data-pcat]').forEach(q=>q.classList.toggle('on',q===b))});
  $('#pGo').onclick=async()=>{const title=$('#pT').value.trim();if(!title){toast('Give it a title');$('#pT').focus();return}
   if(CLOUD.on){const b=$('#pGo');b.disabled=true;b.textContent='Publishing…';try{await CLOUD.publish({title,caption:$('#pC').value.trim().slice(0,280),cat,allowRemix:$('#pR').checked,remixOf:ST.remixOf||null,mode:ST.mode,bg:SN.bg,sun:ST.sun});closeModal();S.tab='following';S.cat='all';S.q='';location.hash='feed';rerender();SFX.publish();toast('Published to the feed')}catch(x){b.disabled=false;b.textContent='Publish →';toast(x.message||'Could not publish — check your connection')}return}
-  const id='m'+Date.now(),snap=SCN.pack(ST.scene);
+  const id='m'+Date.now(),snap=SCN.pack(ST.scene.filter(o=>!o.phid));
   S.mine.unshift({id,sc:snap,objs:SCN.unpack(snap),bg:SN.bg,title,caption:$('#pC').value.trim().slice(0,280),cat,allowRemix:$('#pR').checked,remixOf:ST.remixOf||null,author:S.user.handle,init:S.user.handle[1].toUpperCase(),av:'#FF5B3A',mode:ST.mode,sun:ST.sun,v:{today:0,month:0,year:0},when:'now',comments:[]});
   saveMine(S.mine.slice(0,12));closeModal();S.tab='following';S.cat='all';S.q='';location.hash='feed';SFX.publish();toast('Published to your feed')}}
 function shareLink(p){const url=(CLOUD.on?location.origin+location.pathname:SITE_URL)+'#p/'+p.id;const done=()=>toast('Link copied');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,()=>prompt('Copy this link:',url));else prompt('Copy this link:',url)}

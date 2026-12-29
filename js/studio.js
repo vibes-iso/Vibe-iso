@@ -6,6 +6,31 @@ const LIB={shapes:[['Box','white',[4,4,3]],['Wall','coral',[6,.3,3.5]],['Wall + 
  assets:[['Label arrow','label',[0]],['Arrow','label',[0],null,'pro',{dk:'arrow',st:'solid'}],['Wind','label',[0],null,'pro',{dk:'wind'}],['Zone','label',[0],null,'pro',{dk:'zone',text:'Public'}],['Level mark','label',[0],null,'pro',{dk:'level'}],['Tag','label',[0],null,'pro',{dk:'tag',text:'Entry',dz:1.6}],['Tree','tree',[1.2]],['Small tree','tree',[.7]],['Car','coral',[0],'car'],['Van','white',[0],'van'],['Bench','wood',[0],'bench'],['Pool','water',[0],'pool'],['Planter','concrete',[0],'planter'],['Round planter','concrete',[0],'roundPlanter'],['Umbrella','coral',[0],'umbrella'],['Street lamp','ink',[0],'lamp'],['Person','coral',[0],'person','pro'],['Pergola','wood',[0],'pergola','pro'],['Timbers','wood',[0],'timbers','pro'],['Fountain','concrete',[0],'fountain','pro'],['Rock','concrete',[0],'rock','pro'],['Slat fence','wood',[0],'slatFence','pro'],['Flag pole','coral',[0],'flag','pro'],['Tower crane','coral',[0],'crane','pro']]};
 const snap=v=>Math.round(v*2)/2;
 function commit(){ST.undo.push(JSON.stringify(ST.scene));if(ST.undo.length>60)ST.undo.shift();ST.redo=[]}
+// ---------- PROG: everybody can use the Pro pieces in the Studio; they only count when a snapshot is taken ----------
+// Pieces placed from a PRO tile carry pro:1 (templates do not). Without Pro, the visitor goes Pro or takes the shot without them:
+// they are hidden while the snapshot window is open (phid) and come back when it closes.
+const PROG=(()=>{const list=()=>ST.scene.filter(o=>o.pro&&!o.hidden),nm=o=>o.type==='label'?({arrow:'Arrow',wind:'Wind',zone:'Zone',level:'Level mark',tag:'Tag'}[o.dk]||'Label'):o.gname||o.name;
+ const show=()=>{let n=0;for(const o of ST.scene)if(o.phid){delete o.phid;delete o.hidden;n++}return n},hide=()=>list().forEach(o=>{o.hidden=true;o.phid=1});
+ function gate(go){const L=list();if(!L.length||store.get('pro',false)){go();return}
+  const seen=new Set(),names=[],cnt=L.reduce((n,o)=>{const k=o.g||o.id;if(seen.has(k))return n;seen.add(k);if(!names.includes(nm(o)))names.push(nm(o));return n+1},0),list3=names.slice(0,4).join(', ')+(names.length>4?' and more':'');
+  $('#mbox').innerHTML=`<div class="l" style="justify-content:center;background:var(--violet);color:var(--white)"><div class="lbl">VIBE ISO PRO</div><h2 style="font-size:56px;letter-spacing:-2px">NICE<br><span style="color:var(--lilac)">TASTE.</span></h2><p style="max-width:360px">You picked some of our Pro pieces. They look great in there.</p></div>
+  <div class="r" style="gap:16px;justify-content:center"><div style="display:flex;align-items:flex-start"><b style="font-size:24px;line-height:1.15;letter-spacing:-.5px">Your design has ${cnt} Pro ${cnt>1?'pieces':'piece'}</b><button class="ico x" data-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" stroke="#15131A" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">${names.map(n=>`<span class="chip" style="cursor:default;display:inline-flex;align-items:center">${esc(n)}</span>`).join('')}</div>
+  <p style="margin:0;font-weight:600;font-size:16px;line-height:1.5">To keep ${cnt>1?'them':'it'} in your snapshot you need Pro. Or take the snapshot without ${cnt>1?'them':'it'}. Your design stays the same either way.</p>
+  <a class="btn pri" href="#pro" style="min-height:54px">See Pro →</a><button class="btn" id="proNo" style="min-height:54px">Snapshot without ${cnt>1?'them':'it'}</button></div>`;
+  $('#mbox').onclick=null;$('#mbox').oninput=null;$('#modal').classList.add('open');$('#proNo').onclick=()=>{hide();go()}}
+ return{gate,show,list}})();
+PROG.show();
+// ---------- RESUME: keeps the work while someone logs in, also when Google or the email link reloads the page ----------
+const RESUME=(()=>{const PAGE=Math.random().toString(36).slice(2),MAX=24*36e5;
+ const get=()=>{const r=store.get('resume',null);return r&&Date.now()-r.t<MAX?r:null},clear=()=>store.set('resume',null);
+ function keep(){saveScene();store.set('resume',{t:Date.now(),p:PAGE,mode:ST.mode,az:ST.az,el:ST.el,sun:{...ST.sun},zoom:ST.zoom,pan:ST.pan.slice(),tab:ST.tab,undo:ST.undo.slice(-15)})}
+ // right after a reload: same view, same undo steps
+ function restore(){const r=get();if(!r||r.p===PAGE)return;for(const k of['mode','az','el','sun','zoom','pan','tab'])if(r[k]!=null)ST[k]=r[k];ST.undo=r.undo||[]}
+ function open(){let n=0;const go=()=>{if(S.route==='studio'&&api.shoot&&document.querySelector('#shotB')){if(document.querySelector('#modal.open'))closeModal();api.shoot()}else if(n++<20)setTimeout(go,150)};if((location.hash||'')!=='#studio')location.hash='#studio';setTimeout(go,120)}
+ // back from Google or from the email link: go to the Studio, and open the snapshot if the login worked
+ function back(){const r=get();if(!r||r.p===PAGE)return;if(isMobile()){clear();return}if(S.user){clear();saveScene();open();toast('Your work is right here ✓')}else if(Date.now()-r.t<6e5&&store.get('oauthHi',0)){store.set('oauthHi',0);clear();location.hash='#studio'}}
+ const api={keep,restore,open,back,clear,shoot:null};return api})();
 function saveScene(){store.set('scene',SCN.pack(ST.scene));store.set('title',ST.title);if(CLOUD.on)CLOUD.saveDraft()}
 function selObj(){return ST.scene.find(o=>o.id===ST.sel)}
 function selList(){const ids=ST.multi.length?ST.multi:(ST.sel?[ST.sel]:[]);return ST.scene.filter(o=>ids.includes(o.id))}
@@ -131,7 +156,6 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   if(t.dataset.tpl){commit();ST.scene=TEMPLATES[t.dataset.tpl]();SFX.pop();setSel([]);ST.zoom=1;ST.pan=[0,0];ST.view=null;refresh();return}
   if(t.dataset.lib==null)return;const it=LIB[ST.tab][t.dataset.lib];
   if(ST.tab==='materials'){const L2=paintTargets(selList());if(!L2.length){toast('Select shapes first');return}commit();L2.forEach(o=>{if(o.type==='box'||o.type==='cyl')o.mat=it[1];delete o.color});refresh();return}
-  if(it[4]==='pro'&&!store.get('pro',false)){toast('PRO asset · Go Pro to use it');return}
   armTool(ST.tab,+t.dataset.lib)};
  function startRename(sp){if(!sp||!sp.isConnected)return;const gid=sp.dataset.grename,o=gid?null:ST.scene.find(q=>q.id===sp.dataset.rename);
   const inp=document.createElement('input');inp.className='field';inp.style.cssText='height:32px;font-size:14px;padding:0 8px;flex:1';inp.value=gid?(ST.scene.find(q=>q.g===gid).gname||'Group'):objName(o);sp.replaceWith(inp);inp.focus();inp.select();
@@ -146,7 +170,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
  P.addEventListener('input',e=>{if(e.target.dataset.rs)setRS(e.target.value,false)});P.addEventListener('change',e=>{if(e.target.dataset.rs)setRS(e.target.value,true)});
  let phCommitted=false;const setPH=(v,final)=>{const L=selList();if(!isOneGroup(L)||L[0].ph==null)return;v=Math.max(.9,Math.min(2.1,+v||1.75));if(!phCommitted){commit();phCommitted=true}const body=L.find(q=>q.name==='Body'),rot=body.w>body.l,px=rot?body.x+.22:body.x+.17,py=rot?body.y+.17:body.y+.22,pz=Math.min(...L.map(q=>q.z));
   const np=ASSET.person(px,py,pz,body.mat,v);const nb=np.find(q=>q.name==='Body');if(body.color)nb.color=body.color;if(rot){rotate90(np,1);const b2=np.find(q=>q.name==='Body'),hd=np.find(q=>q.name==='Head');const dx=body.x-b2.x,dy=body.y-b2.y;np.forEach(q=>{q.x+=dx;q.y+=dy})}
-  np.forEach((q,i)=>{q.id=L[i]?L[i].id:q.id;q.g=L[0].g;q.gname=L[0].gname;q.ak='person';q.aa=[body.mat,v];if(L[i]&&L[i].opacity!=null)q.opacity=L[i].opacity});const idx=ST.scene.indexOf(L[0]);ST.scene=ST.scene.filter(q=>!L.includes(q));ST.scene.splice(idx,0,...np);setSel(np.map(q=>q.id));P.querySelectorAll('[data-ph]').forEach(i=>{if(i!==document.activeElement)i.value=v});render();if(final){phCommitted=false;saveScene()}};
+  np.forEach((q,i)=>{q.id=L[i]?L[i].id:q.id;q.g=L[0].g;q.gname=L[0].gname;q.ak='person';if(L[0].pro)q.pro=1;q.aa=[body.mat,v];if(L[i]&&L[i].opacity!=null)q.opacity=L[i].opacity});const idx=ST.scene.indexOf(L[0]);ST.scene=ST.scene.filter(q=>!L.includes(q));ST.scene.splice(idx,0,...np);setSel(np.map(q=>q.id));P.querySelectorAll('[data-ph]').forEach(i=>{if(i!==document.activeElement)i.value=v});render();if(final){phCommitted=false;saveScene()}};
  P.addEventListener('input',e=>{if(e.target.dataset.ph)setPH(e.target.value,false)});P.addEventListener('change',e=>{if(e.target.dataset.ph)setPH(e.target.value,true)});
  P.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.target.blur()}});
  P.addEventListener('input',e=>{if(e.target.id==='pColor')applyColor(e.target.value,false);if(e.target.dataset.zone)applyColor(e.target.value,false,e.target.dataset.zone);if(e.target.dataset.prop==='text'){const o=selObj();if(o){o.text=e.target.value;render()}}});
@@ -178,7 +202,9 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
  $('#undoB').onclick=()=>{if(!ST.undo.length){SFX.error();return}SFX.undo();ST.redo.push(JSON.stringify(ST.scene));ST.scene=JSON.parse(ST.undo.pop());setSel(selList().map(o=>o.id));refresh()};
  $('#sfxB').onclick=()=>{const v=SFX.toggle(),b=$('#sfxB');b.innerHTML=IC_SND(v);b.setAttribute('aria-pressed',v);toast(v?'Sounds on':'Sounds off')};
  $('#redoB').onclick=()=>{if(!ST.redo.length){SFX.error();return}SFX.undo();ST.undo.push(JSON.stringify(ST.scene));ST.scene=JSON.parse(ST.redo.pop());setSel(selList().map(o=>o.id));refresh()};
- $('#shotB').onclick=()=>{const keep=ST.multi.slice();setSel([]);render();snapshot();setSel(keep)};
+ // a snapshot needs an account; the drawing and the view are kept while the visitor logs in (see RESUME)
+ const shoot=()=>PROG.gate(()=>{const keep=ST.multi.slice();setSel([]);render();snapshot();setSel(keep)});RESUME.shoot=shoot;RESUME.draw=render;
+ $('#shotB').onclick=()=>{if(S.user||!CLOUD.on){shoot();return}if(ST.tool)cancelTool();RESUME.keep();requireAccount('Log in to take your snapshot',()=>{RESUME.clear();saveScene();RESUME.open()},'snap')};
  // ---------- view cube: faces, edges and corners ----------
  const ccv=$('#cubeCv'),cctx=ccv.getContext('2d');let cubeHits=[],cubeHover=null;
  const LBL={'0,0,1':'TOP','0,1,0':'FRONT','1,0,0':'RIGHT','0,-1,0':'BACK','-1,0,0':'LEFT'};
@@ -227,10 +253,10 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
    if(ST.phase==='h'){finishGhost();return}
    const ho=id&&ST.scene.find(o=>o.id===id),z=ho&&ho.type==='box'?ho.z+ho.h:0;frozen=cam;const p=toPlane(x,y,z);if(!p){frozen=null;SFX.error();toast('Tilt the view a little to draw on the ground');return}
    if(it[1]==='label'){if(ST.phase==='lab'&&ST.ghost){commit();SFX.pop();const o=Object.assign({},ST.ghost,{id:nid()});if(o.dk==='zone'&&Math.hypot(o.dx,o.dy)<.4){o.dx=2.5;o.dy=0}if((o.dk==='arrow'||o.dk==='wind')&&Math.hypot(o.dx,o.dy)<.4){o.dx=3;o.dy=0}ST.scene.push(o);ST.ghost=null;ST.phase=null;frozen=null;setSel([o.id]);props();render();setTimeout(()=>{const ti=$('#props [data-prop="text"]');if(ti){ti.focus();ti.select()}},0);return}
-    const sp=surfacePoint(x,y,ho&&ho.type!=='label'?ho:null)||[p[0],p[1],z];const r2=v=>Math.round(v*100)/100,dk=it[5]||null;ST.ghost=Object.assign({id:'ghostL',type:'label',x:r2(sp[0]),y:r2(sp[1]),z:r2(sp[2]),dx:0,dy:0,dz:2.2,text:'Label'},dk||{},dk&&dk.dk!=='tag'?{dz:0}:{});if(!dk||dk.dk!=='tag')delete ST.ghost.text;if(dk&&dk.text)ST.ghost.text=dk.text;if(!dk)ST.ghost.text='Label';
+    const sp=surfacePoint(x,y,ho&&ho.type!=='label'?ho:null)||[p[0],p[1],z];const r2=v=>Math.round(v*100)/100,dk=it[5]||null;ST.ghost=Object.assign({id:'ghostL',type:'label',x:r2(sp[0]),y:r2(sp[1]),z:r2(sp[2]),dx:0,dy:0,dz:2.2,text:'Label'},dk||{},dk&&dk.dk!=='tag'?{dz:0}:{},it[4]==='pro'?{pro:1}:{});if(!dk||dk.dk!=='tag')delete ST.ghost.text;if(dk&&dk.text)ST.ghost.text=dk.text;if(!dk)ST.ghost.text='Label';
     if(dk&&dk.dk==='level'){commit();SFX.pop();const o=Object.assign({},ST.ghost,{id:nid()});ST.scene.push(o);ST.ghost=null;frozen=null;setSel([o.id]);props();render();return}
     ST.phase='lab';render();return}
-   if(ST.tool.place&&it[3]){commit();const gid='g'+nid(),parts=ASSET[it[3]](Math.round(p[0]*10)/10,Math.round(p[1]*10)/10,z);parts.forEach(o=>{o.g=gid;o.gname=it[0];o.ak=it[3]});ST.scene.push(...parts);SFX.placeAt(z);setSel(parts.map(o=>o.id));frozen=null;props();render();if(ST.tab==='layers')lib();return}
+   if(ST.tool.place&&it[3]){commit();const gid='g'+nid(),parts=ASSET[it[3]](Math.round(p[0]*10)/10,Math.round(p[1]*10)/10,z);parts.forEach(o=>{o.g=gid;o.gname=it[0];o.ak=it[3];if(it[4]==='pro')o.pro=1});ST.scene.push(...parts);SFX.placeAt(z);setSel(parts.map(o=>o.id));frozen=null;props();render();if(ST.tab==='layers')lib();return}
    if(ST.tool.place){commit();let o;if(it[1]==='tree'&&it[2].length===1)o=T(Math.round(p[0]*2)/2,Math.round(p[1]*2)/2,z,it[2][0]);else{const [w,l,h]=it[2];o=B(r10(p[0]-w/2),r10(p[1]-l/2),z,w,l,h,it[1],{name:it[0]})}ST.scene.push(o);SFX.placeAt(z);setSel([o.id]);frozen=null;props();render();return}
    cv.setPointerCapture(e.pointerId);const sx=snap(p[0]),sy=snap(p[1]);ST.phase='b';drag={k:'draw',z,sx,sy,px:x,py:y};
    ST.ghost=B(sx,sy,z,.5,.5,.1,it[1],{name:it[0]});ST.labelAt=[x,y];ST.label='0.5 × 0.5 m';render();return}
@@ -291,7 +317,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
    '1':()=>click('[data-mode="simple"]'),'2':()=>click('[data-mode="shadow"]'),'3':()=>click('[data-mode="wire"]'),p:()=>$('#shotB').click()}[k]||(()=>{}))()};
  addEventListener('keydown',key)}
 /* ================= ROUTER + EVENTS ================= */
-function closeModal(){$('#modal').classList.remove('open');$('#mbox').onclick=null;$('#mbox').oninput=null}
+function closeModal(){$('#modal').classList.remove('open');$('#mbox').onclick=null;$('#mbox').oninput=null;if(PROG.show()&&S.route==='studio'&&RESUME.draw)RESUME.draw()}
 function rerender(){const y=scrollY;route(true);scrollTo(0,y)}
 function route(keep){ST.tool=null;ST.ghost=null;ST.phase=null;let h=(location.hash||'#home').slice(1);const pid=h.startsWith('p/')?h.slice(2):null;if(pid)h='feed';if(h.startsWith('u/')){try{S.uview=decodeURIComponent(h.slice(2))}catch(e){S.uview=h.slice(2)}h='user'}S.route=['home','feed','studio','store','pro','challenge','contact','account','settings','user'].includes(h)?h:'home';if((S.route==='account'||S.route==='settings')&&!S.user){const want=S.route;S.route='home';setTimeout(()=>requireAccount('Log in to see your account.',()=>{location.hash=want}),50)}
  document.querySelectorAll('nav.main a').forEach(a=>a.classList.toggle('on',a.dataset.r===(S.route==='user'?'feed':S.route)));if($('#modal').classList.contains('open'))closeModal();

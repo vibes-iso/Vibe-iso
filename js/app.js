@@ -59,6 +59,7 @@ const A2HS=(()=>{let deferred=null;
   setTimeout(()=>{if(!/#studio/.test(location.hash))show()},3500)}
  return{init,show};
 })();
+RESUME.restore();
 route();
 CLOUD.init();
 A2HS.init();
