@@ -311,3 +311,4 @@ create policy "avatars delete" on storage.objects for delete using (bucket_id = 
 -- ===== STORE + ADMIN (27 Dec 2026) — applied as migrations store_admin, store_admin_grants =====
 -- tables: admins, products, product_files (admin only), orders, visits, site_settings; storage bucket 'store'
 -- rpc: is_admin(), checkout(id,country) -> download link + order row, track_visit(country), set_my_country(country), admin_stats()
+-- product_sales (29 Dec 2026): products.sale_price, products.sale_ends; current_price(product) is what checkout() charges
