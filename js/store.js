@@ -1,6 +1,6 @@
 /* ================= STORE + ADMIN DASHBOARD ================= */
 // Products, prices and download links live in Supabase (tables products / product_files).
-// Buy -> RPC checkout(): records the order and returns the download link. No payment yet.
+// Buy -> edge function `paypal`: creates the PayPal order, and returns the download link only after the payment is captured.
 // The dashboard (#admin) only opens for accounts listed in public.admins; the database checks it too.
 const STORE=(()=>{
  const db=()=>CLOUD.on&&CLOUD.db;let items=null,loading=null,admin=null,country='';
@@ -28,12 +28,25 @@ const STORE=(()=>{
  async function track(){if(!db())return;try{if(sessionStorage.getItem('viso:v'))return;sessionStorage.setItem('viso:v','1')}catch(e){}
   const c=await geo();db().rpc('track_visit',{p_country:c||null}).then(()=>{},()=>{})}
  async function markCountry(){if(!db()||!S.user)return;const c=await geo();if(c)db().rpc('set_my_country',{p_country:c}).then(()=>{},()=>{})}
+ const pay=async body=>{const {data,error}=await db().functions.invoke('paypal',{body});if(!error)return data;let code='';try{code=(await error.context.json()).error}catch(e){}return {error:code||'server'}};
  async function buy(id,btn){const p=byId(id);if(!p)return;if(!db()){toast('The store opens soon. Follow @vibe_studio1.');return}
-  const w=window.open('','_blank');if(btn){btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='OPENING…'}
-  try{const {data,error}=await db().rpc('checkout',{p_id:id,p_country:await geo()||null});
-   if(error||!data){if(w)w.close();toast(error&&/not ready/i.test(error.message)?'This pack is being prepared — try again soon.':'Could not open the download — try again.');return}
-   if(w){w.location.href=data}else location.href=data;toast('Your download is opening in a new tab ✓')}
-  finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.t}}}
+  if(btn){btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='OPENING PAYPAL…'}
+  const back=()=>{if(btn){btn.disabled=false;btn.textContent=btn.dataset.t}};
+  try{const d=await pay({action:'create',product_id:id,country:await geo()||null});
+   if(d&&d.url){try{localStorage.setItem('viso:pp',d.order_id)}catch(e){}location.href=d.url;setTimeout(back,4000);return}
+   toast(d&&d.error==='not_ready'?'This pack is being prepared — try again soon.':'Could not open PayPal — try again.')}catch(e){toast('Could not open PayPal — try again.')}
+  back()}
+ // back from PayPal: ?pp=return&token=ORDER
+ function payBox(html){$('#mbox').innerHTML=`<div class="l" style="grid-column:1/-1;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;padding:28px 18px"><button class="ico x" data-close aria-label="Close" style="align-self:flex-end"><svg width="16" height="16" viewBox="0 0 24 24" stroke="#15131A" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>${html}</div>`;$('#modal').classList.add('open')}
+ async function finish(order){if(!db())return;payBox('<h2>Checking your payment…</h2><p class="mute" style="font-weight:600">Please keep this page open.</p>');
+  let d;try{d=await pay({action:'capture',order_id:order})}catch(e){d={error:'server'}}
+  if(d&&d.url){payBox(`<div class="lbl v">PAYMENT RECEIVED</div><h2>${esc(d.title||'Your pack')}</h2><a class="btn pri" style="min-height:56px;padding:0 28px" href="${esc(d.url)}" target="_blank" rel="noopener">OPEN DOWNLOAD →</a><p class="mute" style="font-weight:600">Save the link now.</p>`);return}
+  payBox(`<h2>${d&&d.error==='pending'?'PayPal is still processing':'Payment not confirmed'}</h2><p class="mute" style="font-weight:600">If money left your account, send us your order number: <b>${esc(order)}</b><br>vibestudio404@gmail.com</p><button class="btn pri" id="ppAgain">CHECK AGAIN</button>`);
+  $('#ppAgain').onclick=()=>finish(order)}
+ function resume(){const q=new URLSearchParams(location.search),m=q.get('pp');if(!m)return;const order=q.get('token');
+  history.replaceState(null,'',location.pathname+'#store');route();
+  if(m==='return'&&order)finish(order);else toast('Payment cancelled — nothing was charged.')}
+ window.addEventListener('load',()=>setTimeout(resume,0));
  return{load,byId,cover,price,priceHtml,onSale,off,amt,isAdmin,resetAdmin,buy,track,markCountry,get items(){return items}}})();
 
 
