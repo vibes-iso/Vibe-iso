@@ -140,12 +140,14 @@ S.cafe={cat:'buildings',title:'Corner Café and Two Flats',mode:'shadow',bg:'#FF
   A('pergola',5,4,10.41),A('planter',10.6,2.4,10.41),A('bench',10.4,6.6,10.41,1),T(2.6,9.4,10.41,.6),A('person',8.6,8.4,10.41,0,'coral',1.7),b('AC unit',11,9.4,10.41,1.2,1,.9,'fins'),
   A('lamp',17.6,15.6,.25),A('lamp',.2,15.8,.25),A('lamp',17.8,1,.25),T(17.4,11.6,.25,1),T(0,13,.25,.8),A('bench',12.6,15.8,.25,2),carC(4,18.6,.1,0,'white'),vanC(13,20.4,.1,0,'coral'),carC(21,6,.1,1,'violet'),...[0,1,2,3,4].map(i=>b('Crossing',19.4+i*1.1,15.2,.1,.6,1.6,.03,'white')),...[0,1,2,3,4].map(i=>b('Lane mark',i*5,19.5,.1,2.2,.16,.03,'white')),PPL(14.6,13.4,.25),A('person',7.8,12.6,.25,0,'white',1.7),A('person',20.8,15.8,.12,0,'coral',1.75));return o}};
 /* 12 ---------- SITE ANALYSIS ---------- */
-S.site={cat:'concepts',title:'Site Analysis in One View',mode:'shadow',bg:'#F1ECE3',sun:{az:120,alt:36},cap:'Sun, wind, noise, access and views on one drawing, before you design anything. Swap the grey block for your own idea.',o:()=>[
- b('Site',0,0,0,22,18,.25,'sand'),b('Main road',-2,18,0,30,5,.12,'ink',{color:'#4A4452'}),b('Side street',22,-2,0,4.6,20,.12,'concrete'),b('Buildable area',3,2.4,.25,15,11,.1,'concrete'),b('Main volume',4,3.4,.35,8,6,4,'white'),b('Upper volume',4,3.4,4.35,5,6,3,'white'),b('Entrance volume',12,5.4,.35,4,4,2.8,'coral'),b('View window',4.6,9.4,5,3.8,.12,1.8,'glass',{opacity:100}),b('Glass front',4.8,9.4,1,6.4,.12,2.6,'glass',{opacity:100}),
- b('Neighbour',-7,0,0,5,8,7,'concrete'),b('Neighbour',-7,10,0,5,7,4,'concrete'),b('Neighbour',4,-8,0,8,5,5,'concrete'),b('Neighbour',14,-8,0,8,5,8,'concrete'),
- ...[[1.4,15.6],[4.6,16],[8,15.6]].map(([x,y])=>T(x,y,.25,1.1)),T(20.4,2,.25,1),T(20.4,5.2,.25,.8),A('slatFence',18.4,17.2,.25),A('bench',12,14.8,.25),A('roundPlanter',17.4,10.4,.25),RCK(1,1,.25),A('lamp',21.2,17,.25),A('lamp',10.4,17.2,.25),carC(4,20,.12,0,'coral'),vanC(14,21.6,.12,0,'white'),carC(24,6,.12,1,'violet'),PPL(16.4,14.6,.25),A('flag',20.6,12,.25),
- wind(26,1.2,4.6,-5.4,2.4),arrow(19.6,21,.2,-4.6,-10.4,{color:'#FF5B3A',bend:.35}),arrow(25,12,.2,-7.4,-4,{st:'dash',color:'#6A3DF5',bend:-.3}),arrow(-1,20.4,.2,9,0,{st:'dot',color:'#FBF9F5'}),arrow(6.4,9.8,6,-3,9,{color:'#6A3DF5',bend:.2}),
- zone(12.6,13.4,.4,2.2,'Garden','#C9B8FF'),zone(1.9,11.4,.4,1.7,'Quiet','#6A3DF5'),zone(18.6,14.2,.3,1.5,'Noise','#FF5B3A').hidden?null:zone(19.4,8,.3,1.7,'Drop off','#E3D3BB'),level(9,9.4,7.35,'+7.00'),level(16,9.4,3.15,'+2.80'),tag(14,9,3.15,3.4,-1.4,3.4,'Entry'),tag(5.6,9.6,7,-4.4,2.6,2.4,'Best view'),tag(8,20.4,.2,-6.4,2.2,1.6,'Road noise')].filter(Boolean)};
+S.site={cat:'concepts',title:'Read the Site First',mode:'shadow',bg:'#FBF9F5',sun:{az:135,alt:42},cap:'Before you design, ask four things: where is the sun, the wind, the noise and the view? One small house, four answers.',o:()=>[
+ b('Site',0,0,0,16,13,.3,'sand'),b('Road',0,13,0,16,4,.1,'ink',{color:'#4A4452'}),
+ b('House',5,3.6,.3,6,4.6,3,'white'),b('Roof',4.6,3.2,3.3,6.8,5.4,.35,'ink'),b('Glass front',5.6,8.2,.6,4.8,.12,2.3,'glass',{opacity:100}),
+ T(1.6,1.8,.3,1.1),T(1.6,4.6,.3,.9),T(1.6,7.4,.3,1.1),A('car',5,15,.1,0,'coral'),
+ Object.assign(g('Sun',14.4,-1.4,7.4,2.2,'glass','#FFC43C'),{opacity:100}),arrow(13.8,-.1,7.6,-.6,4.6,{color:'#FFC43C'}),tag(14.4,-1.4,8.9,1.4,-1.4,1.4,'Sun'),
+ wind(-1.6,10.6,1.2,4.6,-2.2),tag(-1.6,10.6,1.2,-1.8,1.2,1.2,'Wind'),
+ arrow(11,14,.2,-1,-3.4,{st:'dash',color:'#FF5B3A'}),tag(11,14,.2,2.6,1.6,1.4,'Noise'),
+ arrow(11.4,5.8,1.6,5,0,{color:'#6A3DF5'}),tag(16.4,5.8,1.6,1.8,-.8,1.4,'View')]};
 /* ---------- THE FIRST PROJECTS: the Studio's own starter scenes, kept easy to copy, some with a few extra assets ---------- */
 S.villa0={cat:'villas',title:'Coral Wall Villa',mode:'shadow',bg:'#F1ECE3',sun:{az:135,alt:45},cap:'Our first villa. One coral wall, one glass box, one flat roof. A great place to start: remix it and move the wall.',o:()=>[TEMPLATES.villa(),A('planter',2.6,6.95,.5)]};
 S.court0={cat:'villas',title:'House Around a Pool',mode:'shadow',bg:'#C9B8FF',sun:{az:135,alt:45},cap:'Three wings, one pool in the middle. That is the whole idea. Remix it and try your own colours.',o:()=>[TEMPLATES.court(),A('bench',4.75,4.9,.5)]};
@@ -178,4 +180,4 @@ S.chess={cat:'objects',title:'Game of Chess',mode:'shadow',bg:'#6A3DF5',sun:{az:
  for(let i=0;i<8;i++)o.push(kind('p',i+.5,i===3?3.5:1.5,W),kind('p',i+.5,i===4?4.5:6.5,C));
  o.push(arrow(4.5,6.2,.66,0,-1.2,{color:Y}));return o}};
 const build=k=>S[k].o().flat(9).filter(o=>o&&isFinite(o.x)&&!(o.type==='box'&&(o.w<=0||o.l<=0)));
-return{S,keys:['robot','villa','court0','computer','mosque','pavilion0','rocket','apt','stack0','camera','plaza','villa0','chess','cafe','court','steps0','tower','site','compound0','steps','plaza0','pavilion','tower0','compound','stack'],build}})();
+return{S,keys:['robot','villa','court0','computer','mosque','pavilion0','rocket','stack0','apt','camera','compound0','site','chess','cafe','steps0','plaza0','pavilion','tower0'],build}})();
