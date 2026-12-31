@@ -36,10 +36,17 @@ const STORE=(()=>{
    if(d&&d.url){try{localStorage.setItem('viso:pp',d.order_id)}catch(e){}location.href=d.url;setTimeout(back,4000);return}
    toast(d&&d.error==='not_ready'?'This pack is being prepared — try again soon.':'Could not open PayPal — try again.')}catch(e){toast('Could not open PayPal — try again.')}
   back()}
+ async function buyPlan(plan,btn){if(!db()){toast('Payments work on the live site.');return}
+  if(!S.user){requireAccount('Create a free account first, so your purchase is saved to it.',()=>buyPlan(plan,btn));return}
+  btn.disabled=true;const t=btn.textContent;btn.textContent='OPENING PAYPAL…';const back=()=>{btn.disabled=false;btn.textContent=t};
+  try{const d=await pay({action:'create',plan,country:await geo()||null});if(d&&d.url){location.href=d.url;setTimeout(back,4000);return}
+   toast(d&&d.error==='login'?'Please log in again, then retry.':'Could not open PayPal — try again.')}catch(e){toast('Could not open PayPal — try again.')}back()}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-buy-plan]');if(b){e.preventDefault();e.stopPropagation();buyPlan(b.dataset.buyPlan,b)}},true);
  // back from PayPal: ?pp=return&token=ORDER
  function payBox(html){$('#mbox').innerHTML=`<div class="l" style="grid-column:1/-1;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;padding:28px 18px"><button class="ico x" data-close aria-label="Close" style="align-self:flex-end"><svg width="16" height="16" viewBox="0 0 24 24" stroke="#15131A" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>${html}</div>`;$('#modal').classList.add('open')}
  async function finish(order){if(!db())return;payBox('<h2>Checking your payment…</h2><p class="mute" style="font-weight:600">Please keep this page open.</p>');
   let d;try{d=await pay({action:'capture',order_id:order})}catch(e){d={error:'server'}}
+  if(d&&d.plan){payBox(`<div class="lbl v">PAYMENT RECEIVED</div><h2>${esc(d.title)}</h2><p class="mute" style="font-weight:600">It is now on your account.</p><button class="btn pri" id="ppGo" style="min-height:56px;padding:0 28px">CONTINUE →</button>`);$('#ppGo').onclick=()=>{location.hash='account';location.reload()};return}
   if(d&&d.url){payBox(`<div class="lbl v">PAYMENT RECEIVED</div><h2>${esc(d.title||'Your pack')}</h2><a class="btn pri" style="min-height:56px;padding:0 28px" href="${esc(d.url)}" target="_blank" rel="noopener">OPEN DOWNLOAD →</a><p class="mute" style="font-weight:600">Save the link now.</p>`);return}
   payBox(`<h2>${d&&d.error==='pending'?'PayPal is still processing':'Payment not confirmed'}</h2><p class="mute" style="font-weight:600">If money left your account, send us your order number: <b>${esc(order)}</b><br>vibestudio404@gmail.com</p><button class="btn pri" id="ppAgain">CHECK AGAIN</button>`);
   $('#ppAgain').onclick=()=>finish(order)}

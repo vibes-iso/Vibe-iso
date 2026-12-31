@@ -177,6 +177,7 @@ function fullView(p){const w=document.createElement('div');w.className='fv';w.st
  if(w.requestFullscreen&&!isMobile())w.requestFullscreen().catch(()=>{})}
 /* ================= SNAPSHOT ================= */
 const today=()=>new Date().toISOString().slice(0,10);
+function useCredit(){store.set('credits',Math.max(0,store.get('credits',0)-1));if(CLOUD.on&&CLOUD.db)CLOUD.db.rpc('use_hd_credit').then(()=>{},()=>{})}
 function hdUsed(){const h=store.get('hd',{});return h.d===today()?h.n:0}
 /* ================= 3D EXPORT (OBJ / DAE / DXF) ================= */
 const EXP=(()=>{const PHI=(1+Math.sqrt(5))/2;
@@ -298,7 +299,7 @@ function snapshot(){const SN=ST.snap||(ST.snap={kind:'image',ratio:'4:5',bg:'#F1
    <input class="field" id="snT" value="${esc(SN.title||'')}" maxlength="40" aria-label="Title" style="margin-top:10px;${SN.showTitle?'':'display:none'}"></div>
   ${SN.kind==='image'?`<div style="display:flex;flex-direction:column;gap:8px"><div class="lbl">EXPORT</div>
    <button class="opt ${!SN.hd?'on':''}" data-hd="0"><span><b>With watermark</b><br><span class="mute" style="font-size:12px">1080 px · unlimited · free</span></span><b>FREE</b></button>
-   <button class="opt ${SN.hd?'on':''}" data-hd="1" ${left<=0?'disabled':''}><span><b>No watermark · HD</b><br><span class="mute" style="font-size:12px">2160 px · ${left} of 2 left today · free account</span></span><b class="v">${left} LEFT</b></button></div>
+   <button class="opt ${SN.hd?'on':''}" data-hd="1" ${pro||left>0||credits>0?'':'disabled'}><span><b>No watermark · HD</b><br><span class="mute" style="font-size:12px">2160 px · ${pro?'included in Pro':left>0?left+' of 2 free today':credits+' paid exports left'}</span></span><b class="v">${pro?'PRO':(Math.max(0,left)+credits)+' LEFT'}</b></button></div>
    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto"><button class="btn" style="flex:1" id="dl">Download PNG</button><button class="btn pri" style="flex:1" id="pub">Publish →</button></div>`
   :`<div style="display:flex;flex-direction:column;gap:8px"><div class="lbl">QUALITY</div>
    <button class="opt ${SN.vq==='std'?'on':''}" data-vq="std"><span><b>Standard</b><br><span class="mute" style="font-size:12px">720p · with watermark · free</span></span><b>FREE</b></button>
@@ -316,11 +317,11 @@ function snapshot(){const SN=ST.snap||(ST.snap={kind:'image',ratio:'4:5',bg:'#F1
   else if(t.dataset.vtype){SN.vtype=t.dataset.vtype;ui()}
   else if(t.dataset.vq){if(t.dataset.locked){closeModal();location.hash='pro';return}SN.vq=t.dataset.vq;ui()}
   else if(t.dataset.hd){if(t.dataset.hd==='1'&&!S.user){requireAccount('Create a free account to export HD shots.',()=>{SN.hd=true;snapshot()});return}SN.hd=t.dataset.hd==='1';ui()}
-  else if(t.id==='dl'){if(SN.hd){const h={d:today(),n:hdUsed()+1};if(h.n>2){SFX.error();toast('No HD shots left today');return}store.set('hd',h)}SFX.shutter();
+  else if(t.id==='dl'){if(SN.hd&&!store.get('pro',false)){const h={d:today(),n:hdUsed()+1};if(h.n<=2)store.set('hd',h);else if(store.get('credits',0)>0)useCredit();else{SFX.error();toast('No HD shots left today');return}}SFX.shutter();
    const out=still(SN.hd?2:1),url=out.toDataURL('image/png');$('#stg').innerHTML=`<img src="${url}" alt="Your snapshot">`;
    out.toBlob(async blob=>{const ok=await save(blob,fname('png'));$('#dlNote').textContent=ok?'Saved.':'If the download did not start, right-click the image → Save image as.';toast('Shot ready')},'image/png')}
   else if(t.id==='rec'){t.disabled=true;t.textContent='Recording… 6 s';$('#recWrap').style.display='block';
-   if(SN.vq==='hd'&&!store.get('pro',false)){store.set('credits',Math.max(0,store.get('credits',0)-1))}
+   if(SN.vq==='hd'&&!store.get('pro',false))useCredit();
    record((blob,ext)=>{t.disabled=false;t.textContent='Make again';if(!blob)return;lastVideo=[blob,ext];const u=URL.createObjectURL(blob);$('#stg').innerHTML=`<video src="${u}" autoplay loop muted playsinline style="max-width:100%;max-height:60vh;border:2px solid #15131A;box-shadow:8px 8px 0 #15131A"></video>`;const d=$('#vdl');d.style.display='';$('#dlNote').textContent=ext==='mp4'?'MP4 ready for Instagram.':'Saved as WebM (this browser cannot record MP4). Instagram accepts it after a quick convert.'})}
   else if(t.id==='vdl'&&lastVideo){save(lastVideo[0],fname(lastVideo[1])).then(ok=>{$('#dlNote').textContent=ok?'Saved.':'If the download did not start, right-click the video → Save video as.'})}
   else if(t.id==='pub'){requireAccount('Create a free account to publish to the feed.',()=>publishSheet(SN))}};

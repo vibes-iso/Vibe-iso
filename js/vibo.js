@@ -85,7 +85,7 @@ const VIBO=(()=>{
  function kb(e){const g=KB.filter(x=>x.g===e.g&&x!==e);let a=e.a;
   if(e.id==='proprice'){const el=proPrice;a=el?`Pro is ${el} a month.`:'The Pro price is not announced yet. The Studio itself stays free.'}
   return{e,a,rel:NEXT[e.id]||g.slice(0,3).map(x=>x.id)}}
- const proPrice='';
+ const proPrice='$6.99';
  // ---- look
  document.head.insertAdjacentHTML('beforeend',`<style>
 #vbo{position:fixed;left:0;top:0;width:86px;height:86px;z-index:45;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;will-change:transform}#vbo canvas{width:100%;height:100%;display:block;pointer-events:none}#vbo:focus-visible{outline:3px solid var(--violet);outline-offset:-6px;border-radius:20px}
