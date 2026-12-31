@@ -12,7 +12,7 @@ const SEED=[
  {id:'p7',cat:'buildings',scene:'stack',bg:'#E3D3BB',title:'Under Construction',author:'@sami.iso',init:'S',av:'#FBF9F5',mode:'shadow',v:{today:33,month:690,year:1900},when:'6d',comments:[]}];
 SEED.forEach(p=>p.objs=TEMPLATES[p.scene]());
 const FILTER_ICON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>';
-const CATS=[['villas','Villas'],['buildings','Buildings'],['landscape','Landscape'],['interior','Interior'],['concepts','Concepts']],catName=k=>(CATS.find(c=>c[0]===k)||[,'Concepts'])[1];
+const CATS=[['villas','Villas'],['buildings','Buildings'],['landscape','Landscape'],['interior','Interior'],['concepts','Concepts'],['objects','Objects']],catName=k=>(CATS.find(c=>c[0]===k)||[,'Concepts'])[1];
 const SITE_URL='https://claude.ai/artifact/T3GamFuaxHFRzNEFkKoCT9';
 const canRemix=p=>p.allowRemix!==false||(S.user&&p.author===S.user.handle);
 const saveMine=L=>store.set('mine',L.map(p=>{const q={...p};q.sc=q.sc||SCN.pack(q.objs||[]);delete q.objs;return q}));
