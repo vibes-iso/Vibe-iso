@@ -76,8 +76,8 @@ const TEMPLATES={
 };
 const items=o=>o.type==='label'&&o.dk==='zone'?(r=>({x0:o.x-r,y0:o.y-r,z0:o.z,x1:o.x+r,y1:o.y+r,z1:o.z+.01}))(Math.max(.3,Math.hypot(o.dx,o.dy))):o.type==='label'&&o.dk==='level'?{x0:o.x-.5,y0:o.y-.5,z0:o.z,x1:o.x+.5,y1:o.y+.5,z1:o.z+.5}:o.type==='label'?{x0:Math.min(o.x,o.x+o.dx),y0:Math.min(o.y,o.y+o.dy),z0:o.z,x1:Math.max(o.x,o.x+o.dx),y1:Math.max(o.y,o.y+o.dy),z1:o.z+o.dz}:o.type==='tree'?{x0:o.x-o.w/2,y0:o.y-o.l/2,z0:o.z,x1:o.x+o.w/2,y1:o.y+o.l/2,z1:o.z+o.h}:{x0:o.x,y0:o.y,z0:o.z,x1:o.x+o.w,y1:o.y+o.l,z1:o.z+o.h};
 function bounds(scene){let b={x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9};for(const o of scene){const k=items(o);for(const a of['x0','y0','z0'])b[a]=Math.min(b[a],k[a]);for(const a of['x1','y1','z1'])b[a]=Math.max(b[a],k[a]);}if(!scene.length)b={x0:0,y0:0,z0:0,x1:10,y1:10,z1:3};return b}
-// ---------- WORLD: the Studio ground is 80 × 80 m. Nothing can be placed, moved or stretched outside it ----------
-const WORLD=(()=>{const x0=-30,y0=-30,x1=50,y1=50,top=60,max=1500,r2=v=>Math.round(v*100)/100;
+// ---------- WORLD: the Studio ground is 40 × 40 m. Nothing can be placed, moved or stretched outside it ----------
+const WORLD=(()=>{const x0=-8,y0=-11,x1=32,y1=29,top=40,max=1500,r2=v=>Math.round(v*100)/100;
  // pull a selection back inside as one piece; returns true when it had to be moved or trimmed
  function keep(L){if(!L.length)return false;let hit=false;
   for(const o of L){if(o.type==='label'){for(const [k,a,b] of[['x',x0,x1],['y',y0,y1]]){const d=k==='x'?'dx':'dy',v=Math.max(a,Math.min(b,o[k])),e=Math.max(a-3,Math.min(b+3,v+(o[d]||0)));if(v!==o[k]||Math.abs(e-v-(o[d]||0))>.01){o[k]=r2(v);o[d]=r2(e-v);hit=true}}continue}
@@ -85,7 +85,9 @@ const WORLD=(()=>{const x0=-30,y0=-30,x1=50,y1=50,top=60,max=1500,r2=v=>Math.rou
   const S=L.filter(o=>o.type!=='label');if(!S.length)return hit;const b=bounds(S);
   const dx=b.x0<x0?x0-b.x0:b.x1>x1?x1-b.x1:0,dy=b.y0<y0?y0-b.y0:b.y1>y1?y1-b.y1:0,dz=b.z0<0?-b.z0:b.z1>top?Math.max(-b.z0,top-b.z1):0;
   if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)<1e-6)return hit;for(const o of L){o.x=r2(o.x+dx);o.y=r2(o.y+dy);if(o.type!=='label')o.z=r2(o.z+dz)}return true}
- return{x0,y0,x1,y1,top,max,keep}})();
+ // an older or edited project: every loose piece or group that is outside comes back on its own
+ const fix=L=>{const G={};L.forEach((o,i)=>(G[o.g||'_'+i]=G[o.g||'_'+i]||[]).push(o));Object.values(G).forEach(keep);return L};
+ return{x0,y0,x1,y1,top,max,keep,fix}})();
 function makeCam(az,el,S,cx,cy,c){const sa=Math.sin(az*D2R),ca=Math.cos(az*D2R),se=Math.sin(el*D2R),ce=Math.cos(el*D2R);
  const P=(x,y,z)=>{x-=c[0];y-=c[1];z-=c[2];return[cx+(x*ca-y*sa)*S,cy-(-se*sa*x+ce*z-se*ca*y)*S]};
  return{P,d:[ce*sa,ce*ca,se],az,el,S,cx,cy,c,sa,ca,se,ce}}

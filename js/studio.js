@@ -83,14 +83,19 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   if(o){const k=items(o),lo=[k.x0,k.y0,k.z0],hi=[k.x1,k.y1,k.z1];let t0=-1e9,t1=1e9;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(base[i]<lo[i]||base[i]>hi[i]){t0=1;t1=0;break}continue}let a=(lo[i]-base[i])/d[i],b=(hi[i]-base[i])/d[i];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b)}
    if(t0<=t1)return[base[0]+t1*d[0],base[1]+t1*d[1],base[2]+t1*d[2]]}
   if(Math.abs(d[2])<1e-6)return null;const t=-base[2]/d[2];return[base[0]+t*d[0],base[1]+t*d[1],0]}
- // ---------- camera limits: zoom goes to the mouse, and the view never leaves the 80 × 80 m world ----------
+ // ---------- camera limits: zoom goes to the mouse, and the view never leaves the project ----------
  const zLim=()=>{const d=dpr();if(!ST.view)fitView();const W=cv.width/d||1000,H=cv.height/d||700,full=Math.min(W/((WORLD.x1-WORLD.x0)*1.45),H/((WORLD.y1-WORLD.y0)*.95));return[Math.min(.6,full/ST.view.S),Math.max(5,Math.min(W,H)/4/ST.view.S)]};
  const clampZ=z=>{const [a,b]=zLim();return Math.max(a,Math.min(b,z))};
  // the point under (mx,my), in css pixels, stays where it is on the screen
  function zoomAt(z,mx,my){const d=dpr(),W=cv.width/d,H=cv.height/d,k=(z=clampZ(z))/ST.zoom,x=(mx==null?W/2:mx)-W/2,y=(my==null?H/2:my)-H/2;ST.pan=[x-(x-ST.pan[0])*k,y-(y-ST.pan[1])*k];ST.zoom=z}
- // the middle of the screen always looks at a point inside the world
- function clampView(){const d=dpr(),c=baseCam(),X=cv.width/2,Y=cv.height/2;if(c.d[2]<.12){const p=c.P((WORLD.x0+WORLD.x1)/2,(WORLD.y0+WORLD.y1)/2,0),m=(WORLD.x1-WORLD.x0)*.7*c.S,ox=p[0]-X,oy=p[1]-Y,nx=Math.max(-m,Math.min(m,ox)),ny=Math.max(-Y,Math.min(WORLD.top*c.S+Y*.5,oy));if(nx!==ox||ny!==oy)ST.pan=[ST.pan[0]+(nx-ox)/d,ST.pan[1]+(ny-oy)/d];return}
-  const p=toPlane(X,Y,0,c);if(!p)return;const x=Math.max(WORLD.x0,Math.min(WORLD.x1,p[0])),y=Math.max(WORLD.y0,Math.min(WORLD.y1,p[1]));if(Math.abs(x-p[0])+Math.abs(y-p[1])<1e-6)return;const q=c.P(x,y,0);ST.pan=[ST.pan[0]-(q[0]-X)/d,ST.pan[1]-(q[1]-Y)/d]}
+ // some piece of the project is always well inside the screen, so nobody can lose it, whatever the zoom or the angle
+ function clampView(){const d=dpr(),c=baseCam(),X=cv.width/2,Y=cv.height/2,mx=cv.width*.27,my=cv.height*.24;let best=null,bd=1e18;
+  for(const o of ST.scene){if(o.type==='label'||o.hidden)continue;const k=items(o),P=[];for(const x of[k.x0,k.x1])for(const y of[k.y0,k.y1])for(const z of[k.z0,k.z1])P.push(c.P(x,y,z));
+   const H=hull(P);let pos=0,neg=0,nx=P[0][0],ny=P[0][1],nd=1e18;
+   for(let i=0;i<H.length;i++){const p=H[i],q=H[(i+1)%H.length],ux=q[0]-p[0],uy=q[1]-p[1],cr=ux*(Y-p[1])-uy*(X-p[0]);if(cr>0)pos++;if(cr<0)neg++;
+    const f=Math.max(0,Math.min(1,((X-p[0])*ux+(Y-p[1])*uy)/(ux*ux+uy*uy||1))),a=p[0]+ux*f,b=p[1]+uy*f,D=(a-X)**2+(b-Y)**2;if(D<nd){nd=D;nx=a;ny=b}}
+   if(H.length>2&&(!pos||!neg))return;const sx=nx-Math.max(X-mx,Math.min(X+mx,nx)),sy=ny-Math.max(Y-my,Math.min(Y+my,ny)),D=sx*sx+sy*sy;if(D<1)return;if(D<bd){bd=D;best=[sx,sy]}}
+  if(best)ST.pan=[ST.pan[0]-best[0]/d,ST.pan[1]-best[1]/d]}
  // turning the view goes around what is in the middle of the screen, not around the middle of the world
  function pivot(){if(!ST.pan[0]&&!ST.pan[1])return;const c=baseCam(),X=cv.width/2,Y=cv.height/2;let id=null;for(let i=hits.length-1;i>=0&&!id;i--)if(ctx.isPointInPath(hits[i][1],X,Y))id=hits[i][0];if(!id&&GLR.available()&&ST.pickData&&!frozen)id=GLR.pick(X,Y,ST.pickData,[]);const o=id&&ST.scene.find(q=>q.id===id);const old=cam;cam=c;const p=surfacePoint(X,Y,o&&o.type!=='label'?o:null);cam=old;if(!p||p.some(v=>!isFinite(v)||Math.abs(v)>120))return;ST.view={c:p,S:ST.view.S};ST.pan=[0,0]}
  let edgeT=0;const edgeMsg=()=>{const n=performance.now();if(n-edgeT>2500){edgeT=n;toast('That is the edge of the site')}};
@@ -98,7 +103,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
  const room=n=>{if(ST.scene.length+n<=WORLD.max)return true;SFX.error();toast('This project is full. Delete a few pieces to add more');return false};
  const zr=$('#zoomR'),z2r=z=>{const [a,b]=zLim();return Math.round(Math.log(z/a)/Math.log(b/a)*100)},r2z=v=>{const [a,b]=zLim();return a*Math.pow(b/a,v/100)};
  function render(){if(!frozen){ST.zoom=clampZ(ST.zoom);clampView()}cam=frozen||baseCam();ctx.clearRect(0,0,cv.width,cv.height);const b=bounds(ST.scene);hits=[];const g=ST.ghost;
-  draw(ctx,g?ST.scene.concat([g]):ST.scene,cam,{mode:ST.mode,sun:ST.sun,sel:g?g.id:selList().map(o=>o.id),hits,lw:2.4*dpr()*.9,grid:{edge:1,x0:Math.max(WORLD.x0,Math.floor(b.x0)-8),x1:Math.min(WORLD.x1,Math.ceil(b.x1)+8),y0:Math.max(WORLD.y0,Math.floor(b.y0)-8),y1:Math.min(WORLD.y1,Math.ceil(b.y1)+8)}});
+  draw(ctx,g?ST.scene.concat([g]):ST.scene,cam,{mode:ST.mode,sun:ST.sun,sel:g?g.id:selList().map(o=>o.id),hits,lw:2.4*dpr()*.9,grid:{edge:1,x0:WORLD.x0,x1:WORLD.x1,y0:WORLD.y0,y1:WORLD.y1}});
   ST.pickData=GLR.last;const d=dpr();
   if(g&&ST.label){ctx.font=`800 ${13*d}px Inter`;const t=ST.label,w=ctx.measureText(t).width+20*d,[lx,ly]=ST.labelAt;ctx.fillStyle='#15131A';ctx.beginPath();ctx.roundRect(lx+14*d,ly-34*d,w,26*d,13*d);ctx.fill();ctx.fillStyle='#F1ECE3';ctx.textAlign='left';ctx.fillText(t,lx+24*d,ly-16*d)}
   if(marquee){const [x0,y0,x1,y1]=marquee;ctx.fillStyle='rgba(106,61,245,.12)';ctx.fillRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));ctx.setLineDash([6*d,4*d]);ctx.lineWidth=1.5*d;ctx.strokeStyle='#6A3DF5';ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));ctx.setLineDash([])}
@@ -159,7 +164,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   ST.phase=null;ST.ghost=null;cv.style.cursor='crosshair';lib();render()}
  function cancelTool(){ST.hoverPt=null;ST.tool=null;ST.ghost=null;ST.phase=null;ST.label=null;frozen=null;cv.style.cursor='default';lib();render()}
  ST.cancelTool=cancelTool;
- lib();props();ST.resize();
+ WORLD.fix(ST.scene);lib();props();ST.resize();
  $('#libBody').onclick=e=>{const rn=e.target.closest('[data-rename],[data-grename]');if(rn&&e.detail>=2){startRename(rn);return}const t=e.target.closest('button,[data-pick]');if(!t)return;
   if(t.dataset.gtog){const G=ST.gopen||(ST.gopen=new Set());G.has(t.dataset.gtog)?G.delete(t.dataset.gtog):G.add(t.dataset.gtog);lib();return}
   if(t.dataset.glock||t.dataset.ghide){commit();const k=t.dataset.glock?'locked':'hidden',g=t.dataset.glock||t.dataset.ghide,mem=ST.scene.filter(q=>q.g===g),v=!mem.every(q=>q[k]);if(k==='locked')SFX.lock();mem.forEach(q=>q[k]=v);if(k==='locked'){if(v)setSel(selList().map(q=>q.id).filter(id=>!mem.some(q=>q.id===id)));toast(v?'Group locked':'Group unlocked')}refresh();return}
