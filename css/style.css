@@ -162,3 +162,4 @@ textarea.field{font-family:inherit}
  .sech h2{font-size:30px}.c2{grid-template-columns:minmax(0,1fr) !important}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+@media(max-width:560px){#mbox .seg button{padding-inline:12px;white-space:nowrap}}

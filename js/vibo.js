@@ -58,7 +58,7 @@ const VIBO=(()=>{
  E('account','account','How do I create an account?','Press LOG IN at the top. Use Google, or your email with a username. It is free.',{s:[T('#loginBtn','It is here.')]}),
  E('pass','account','I forgot my password','Press LOG IN, then "Forgot password?", and follow the email we send you.',{s:[T('#loginBtn','Start here.')]}),
  E('del','account','How do I delete my account?','Log in, open your account settings, and choose Delete account at the bottom.'),
- E('pro','plans','What is in Pro?','Unlimited HD and 4K images, unlimited 1080p video, transparent PNG, and Pro asset kits as they launch.',{link:['#pro','See the plans']}),
+ E('pro','plans','What is in Pro?','Unlimited HD and 4K images, unlimited 1080p video, 3D files for Revit, SketchUp, 3ds Max and Blender, transparent PNG, and Pro asset kits as they launch.',{link:['#pro','See the plans']}),
  E('badge','plans','What does the PRO badge mean?','You can use everything in the Studio, badge or not. Pieces with the badge need Pro only when you take the snapshot. You can also take it without them.',{link:['#pro','See the plans']}),
  E('proprice','plans','How much is Pro?','PROPRICE',{link:['#pro','See the plans']}),
  E('hd','plans','What are HD export packs?','A one-time pack of 5, 10 or 20 exports. Each export is one HD image or one HD video. They never expire.',{link:['#pro','See the plans']}),

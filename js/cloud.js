@@ -11,7 +11,7 @@ const CLOUD=(()=>{
  async function loadUser(){const {data:{session}}=await sb.auth.getSession();if(!session){uid=null;S.user=null;store.set('user',null);store.set('pro',false);return null}
   uid=session.user.id;const [pr,pv,en]=await Promise.all([sb.from('profiles').select('*').eq('id',uid).single(),sb.from('profile_private').select('*').eq('id',uid).maybeSingle(),sb.from('entitlements').select('*').eq('user_id',uid).maybeSingle()]);
   if(pr.error){err(pr.error);return null}const p=pr.data,v=pv.data||{},e=en.data||{},prov=(session.user.app_metadata||{}).provider;
-  const pro=!!(e.pro_until&&new Date(e.pro_until)>new Date());store.set('pro',pro);store.set('proUntil',pro?String(e.pro_until).slice(0,10):'');if(pro)store.set('proSince',(p.created_at||'').slice(0,10));store.set('creditsBought',e.hd_bought||0);store.set('credits',e.hd_credits||0);
+  const pro=!!(e.pro_until&&new Date(e.pro_until)>new Date());store.set('pro',pro);store.set('proUntil',pro?String(e.pro_until).slice(0,10):'');if(pro)store.set('proSince',(p.created_at||'').slice(0,10));store.set('creditsBought',e.hd_bought||0);store.set('credits',e.hd_credits||0);store.set('trial3d',!!e.model_trial_at);
   const old=store.get('user',null)||{};
   S.user={id:uid,handle:'@'+p.username,email:session.user.email||'',via:prov==='google'?'google':'email',since:(p.created_at||'').slice(0,10),bio:p.bio||'',photo:p.avatar_url||'',pro,
    badgeMode:p.badge_mode,badgePick:p.badge_pick||[],badges:p.badges||{},phone:v.phone||'',offers:{wa:!!v.offers_wa,email:!!v.offers_email,at:(v.offers_at||'').slice(0,10)},
