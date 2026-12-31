@@ -89,7 +89,7 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
  // the point under (mx,my), in css pixels, stays where it is on the screen
  function zoomAt(z,mx,my){const d=dpr(),W=cv.width/d,H=cv.height/d,k=(z=clampZ(z))/ST.zoom,x=(mx==null?W/2:mx)-W/2,y=(my==null?H/2:my)-H/2;ST.pan=[x-(x-ST.pan[0])*k,y-(y-ST.pan[1])*k];ST.zoom=z}
  // some piece of the project is always well inside the screen, so nobody can lose it, whatever the zoom or the angle
- function clampView(){const d=dpr(),c=baseCam(),X=cv.width/2,Y=cv.height/2,mx=cv.width*.27,my=cv.height*.24;let best=null,bd=1e18;
+ function clampView(){const d=dpr(),c=baseCam(),X=cv.width/2,Y=cv.height/2,mx=cv.width*.34,my=cv.height*.31;let best=null,bd=1e18;
   for(const o of ST.scene){if(o.type==='label'||o.hidden)continue;const k=items(o),P=[];for(const x of[k.x0,k.x1])for(const y of[k.y0,k.y1])for(const z of[k.z0,k.z1])P.push(c.P(x,y,z));
    const H=hull(P);let pos=0,neg=0,nx=P[0][0],ny=P[0][1],nd=1e18;
    for(let i=0;i<H.length;i++){const p=H[i],q=H[(i+1)%H.length],ux=q[0]-p[0],uy=q[1]-p[1],cr=ux*(Y-p[1])-uy*(X-p[0]);if(cr>0)pos++;if(cr<0)neg++;
@@ -98,12 +98,13 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
   if(best)ST.pan=[ST.pan[0]-best[0]/d,ST.pan[1]-best[1]/d]}
  // turning the view goes around what is in the middle of the screen, not around the middle of the world
  function pivot(){if(!ST.pan[0]&&!ST.pan[1])return;const c=baseCam(),X=cv.width/2,Y=cv.height/2;let id=null;for(let i=hits.length-1;i>=0&&!id;i--)if(ctx.isPointInPath(hits[i][1],X,Y))id=hits[i][0];if(!id&&GLR.available()&&ST.pickData&&!frozen)id=GLR.pick(X,Y,ST.pickData,[]);const o=id&&ST.scene.find(q=>q.id===id);const old=cam;cam=c;const p=surfacePoint(X,Y,o&&o.type!=='label'?o:null);cam=old;if(!p||p.some(v=>!isFinite(v)||Math.abs(v)>120))return;ST.view={c:p,S:ST.view.S};ST.pan=[0,0]}
- let edgeT=0;const edgeMsg=()=>{const n=performance.now();if(n-edgeT>2500){edgeT=n;toast('That is the edge of the site')}};
- const keepIn=L=>{if(WORLD.keep(L))edgeMsg()};
+ // the limit is silent: no line, no message. A point outside simply becomes the nearest point inside
+ const inW=p=>{p[0]=Math.max(WORLD.x0,Math.min(WORLD.x1,p[0]));p[1]=Math.max(WORLD.y0,Math.min(WORLD.y1,p[1]))};
+ const keepIn=L=>{WORLD.keep(L)};
  const room=n=>{if(ST.scene.length+n<=WORLD.max)return true;SFX.error();toast('This project is full. Delete a few pieces to add more');return false};
  const zr=$('#zoomR'),z2r=z=>{const [a,b]=zLim();return Math.round(Math.log(z/a)/Math.log(b/a)*100)},r2z=v=>{const [a,b]=zLim();return a*Math.pow(b/a,v/100)};
  function render(){if(!frozen){ST.zoom=clampZ(ST.zoom);clampView()}cam=frozen||baseCam();ctx.clearRect(0,0,cv.width,cv.height);const b=bounds(ST.scene);hits=[];const g=ST.ghost;
-  draw(ctx,g?ST.scene.concat([g]):ST.scene,cam,{mode:ST.mode,sun:ST.sun,sel:g?g.id:selList().map(o=>o.id),hits,lw:2.4*dpr()*.9,grid:{edge:1,x0:WORLD.x0,x1:WORLD.x1,y0:WORLD.y0,y1:WORLD.y1}});
+  draw(ctx,g?ST.scene.concat([g]):ST.scene,cam,{mode:ST.mode,sun:ST.sun,sel:g?g.id:selList().map(o=>o.id),hits,lw:2.4*dpr()*.9,grid:{x0:Math.max(WORLD.x0,Math.floor(b.x0)-8),x1:Math.min(WORLD.x1,Math.ceil(b.x1)+8),y0:Math.max(WORLD.y0,Math.floor(b.y0)-8),y1:Math.min(WORLD.y1,Math.ceil(b.y1)+8)}});
   ST.pickData=GLR.last;const d=dpr();
   if(g&&ST.label){ctx.font=`800 ${13*d}px Inter`;const t=ST.label,w=ctx.measureText(t).width+20*d,[lx,ly]=ST.labelAt;ctx.fillStyle='#15131A';ctx.beginPath();ctx.roundRect(lx+14*d,ly-34*d,w,26*d,13*d);ctx.fill();ctx.fillStyle='#F1ECE3';ctx.textAlign='left';ctx.fillText(t,lx+24*d,ly-16*d)}
   if(marquee){const [x0,y0,x1,y1]=marquee;ctx.fillStyle='rgba(106,61,245,.12)';ctx.fillRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));ctx.setLineDash([6*d,4*d]);ctx.lineWidth=1.5*d;ctx.strokeStyle='#6A3DF5';ctx.strokeRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));ctx.setLineDash([])}
@@ -271,13 +272,13 @@ function studio(){ST.drawCube=null;if(isMobile()){app.innerHTML=`<section class=
    if(ST.phase==='h'){finishGhost();return}
    const ho=id&&ST.scene.find(o=>o.id===id),z=ho&&ho.type==='box'?ho.z+ho.h:0;frozen=cam;const p=toPlane(x,y,z);if(!p){frozen=null;SFX.error();toast('Tilt the view a little to draw on the ground');return}
    if(it[1]==='label'){if(ST.phase==='lab'&&ST.ghost){commit();SFX.pop();const o=Object.assign({},ST.ghost,{id:nid()});if(o.dk==='zone'&&Math.hypot(o.dx,o.dy)<.4){o.dx=2.5;o.dy=0}if((o.dk==='arrow'||o.dk==='wind')&&Math.hypot(o.dx,o.dy)<.4){o.dx=3;o.dy=0}WORLD.keep([o]);ST.scene.push(o);ST.ghost=null;ST.phase=null;frozen=null;setSel([o.id]);props();render();setTimeout(()=>{const ti=$('#props [data-prop="text"]');if(ti){ti.focus();ti.select()}},0);return}
-    const sp=surfacePoint(x,y,ho&&ho.type!=='label'?ho:null)||[p[0],p[1],z];if(sp[0]<WORLD.x0||sp[0]>WORLD.x1||sp[1]<WORLD.y0||sp[1]>WORLD.y1){frozen=null;SFX.error();edgeMsg();return}const r2=v=>Math.round(v*100)/100,dk=it[5]||null;ST.ghost=Object.assign({id:'ghostL',type:'label',x:r2(sp[0]),y:r2(sp[1]),z:r2(sp[2]),dx:0,dy:0,dz:2.2,text:'Label'},dk||{},dk&&dk.dk!=='tag'?{dz:0}:{},it[4]==='pro'?{pro:1}:{});if(!dk||dk.dk!=='tag')delete ST.ghost.text;if(dk&&dk.text)ST.ghost.text=dk.text;if(!dk)ST.ghost.text='Label';
+    const sp=surfacePoint(x,y,ho&&ho.type!=='label'?ho:null)||[p[0],p[1],z];inW(sp);const r2=v=>Math.round(v*100)/100,dk=it[5]||null;ST.ghost=Object.assign({id:'ghostL',type:'label',x:r2(sp[0]),y:r2(sp[1]),z:r2(sp[2]),dx:0,dy:0,dz:2.2,text:'Label'},dk||{},dk&&dk.dk!=='tag'?{dz:0}:{},it[4]==='pro'?{pro:1}:{});if(!dk||dk.dk!=='tag')delete ST.ghost.text;if(dk&&dk.text)ST.ghost.text=dk.text;if(!dk)ST.ghost.text='Label';
     if(dk&&dk.dk==='level'){commit();SFX.pop();const o=Object.assign({},ST.ghost,{id:nid()});ST.scene.push(o);ST.ghost=null;frozen=null;setSel([o.id]);props();render();return}
     ST.phase='lab';render();return}
-   const out=p[0]<WORLD.x0||p[0]>WORLD.x1||p[1]<WORLD.y0||p[1]>WORLD.y1;if(ST.tool.place&&(out||!room(40))){frozen=null;if(out){SFX.error();edgeMsg()}return}
+   inW(p);if(ST.tool.place&&!room(40)){frozen=null;return}
    if(ST.tool.place&&it[3]){commit();const gid='g'+nid(),parts=ASSET[it[3]](Math.round(p[0]*10)/10,Math.round(p[1]*10)/10,z);parts.forEach(o=>{o.g=gid;o.gname=it[0];o.ak=it[3];if(it[4]==='pro')o.pro=1});WORLD.keep(parts);ST.scene.push(...parts);SFX.placeAt(z);setSel(parts.map(o=>o.id));frozen=null;props();render();if(ST.tab==='layers')lib();return}
    if(ST.tool.place){commit();let o;if(it[1]==='tree'&&it[2].length===1)o=T(Math.round(p[0]*2)/2,Math.round(p[1]*2)/2,z,it[2][0]);else{const [w,l,h]=it[2];o=B(r10(p[0]-w/2),r10(p[1]-l/2),z,w,l,h,it[1],{name:it[0]})}WORLD.keep([o]);ST.scene.push(o);SFX.placeAt(z);setSel([o.id]);frozen=null;props();render();return}
-   cv.setPointerCapture(e.pointerId);if(p[0]<WORLD.x0||p[0]>WORLD.x1||p[1]<WORLD.y0||p[1]>WORLD.y1){frozen=null;SFX.error();edgeMsg();return}if(!room(20)){frozen=null;return}const sx=snap(p[0]),sy=snap(p[1]);ST.phase='b';drag={k:'draw',z,sx,sy,px:x,py:y};
+   cv.setPointerCapture(e.pointerId);if(!room(20)){frozen=null;return}const sx=snap(p[0]),sy=snap(p[1]);ST.phase='b';drag={k:'draw',z,sx,sy,px:x,py:y};
    ST.ghost=B(sx,sy,z,.5,.5,.1,it[1],{name:it[0]});ST.labelAt=[x,y];ST.label='0.5 × 0.5 m';render();return}
   cv.setPointerCapture(e.pointerId);
   if(id){let ids=selList().map(o=>o.id);
