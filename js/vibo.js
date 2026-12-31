@@ -58,7 +58,7 @@ const VIBO=(()=>{
  E('badge','plans','What does the PRO badge mean?','You can use everything in the Studio, badge or not. Pieces with the badge need Pro only when you take the snapshot. You can also take it without them.',{link:['#pro','See the plans']}),
  E('proprice','plans','How much is Pro?','PROPRICE',{link:['#pro','See the plans']}),
  E('hd','plans','What are HD export packs?','A one-time pack of 5, 10 or 20 exports. Each export is one HD image or one HD video. They never expire.',{link:['#pro','See the plans']}),
- E('buy','store','How do I buy a pack?','Open the pack in the store and press BUY NOW. The download opens in a new tab.',{link:['#store','Open the store']}),
+ E('buy','store','How do I buy a pack?','Open the pack in the store and press BUY NOW. You pay with PayPal, then come back here and your download link is ready.',{link:['#store','Open the store']}),
  E('load','store','How do I load the files?','Revit: Insert → Load Family. Photoshop brushes: double-click the .ABR file, or use Import Brushes. AutoCAD: open the DWG and copy the blocks, or use INSERT.'),
  E('payq','store','Payment, refund or licence question?','I do not want to guess here. Write to us and a person will answer you.',{link:['#contact','Write to us']}),
  E('contact','help','How do I talk to a person?','Send a message from the Contact page and we reply by email. WhatsApp numbers for Saudi Arabia and the UAE are there too.',{link:['#contact','Open Contact']}),
@@ -83,7 +83,7 @@ const VIBO=(()=>{
   'p:sale':{q:'Is there a sale now?',f:()=>{const L=packs().filter(STORE.onSale);return L.length?listAns(L,`Yes, ${L.length} ${L.length>1?'packs are':'pack is'} on sale now:`):{a:'No sale right now. Follow @vibe_studio1 to hear about the next one.',rel:['p:cheap','p:list']}}}};
  for(const k of['REVIT','PHOTOSHOP','AUTOCAD'])SP['s:'+k]={q:'Packs for '+SWL[k],f:()=>{const L=packs().filter(p=>p.software===k);return listAns(L,`${L.length} ${L.length>1?'packs':'pack'} for ${SWL[k]}. Tap one for its price and contents.`)}};
  function kb(e){const g=KB.filter(x=>x.g===e.g&&x!==e);let a=e.a;
-  if(e.id==='proprice'){const el=proPrice;a=el?`Pro is ${el} a month.`:'The Pro price is not announced yet. The Studio itself stays free.'}
+  if(e.id==='proprice'){const el=proPrice;a=el?`Pro is ${el} for a month or $49 for a year. It is a one-time payment and does not renew by itself.`:'The Pro price is not announced yet. The Studio itself stays free.'}
   return{e,a,rel:NEXT[e.id]||g.slice(0,3).map(x=>x.id)}}
  const proPrice='$6.99';
  // ---- look
