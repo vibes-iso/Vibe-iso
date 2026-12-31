@@ -83,7 +83,7 @@ const VIBO=(()=>{
   'p:sale':{q:'Is there a sale now?',f:()=>{const L=packs().filter(STORE.onSale);return L.length?listAns(L,`Yes, ${L.length} ${L.length>1?'packs are':'pack is'} on sale now:`):{a:'No sale right now. Follow @vibe_studio1 to hear about the next one.',rel:['p:cheap','p:list']}}}};
  for(const k of['REVIT','PHOTOSHOP','AUTOCAD'])SP['s:'+k]={q:'Packs for '+SWL[k],f:()=>{const L=packs().filter(p=>p.software===k);return listAns(L,`${L.length} ${L.length>1?'packs':'pack'} for ${SWL[k]}. Tap one for its price and contents.`)}};
  function kb(e){const g=KB.filter(x=>x.g===e.g&&x!==e);let a=e.a;
-  if(e.id==='proprice'){const el=proPrice;a=el?`Pro is ${el} for a month or $49 for a year. It is a one-time payment and does not renew by itself.`:'The Pro price is not announced yet. The Studio itself stays free.'}
+  if(e.id==='proprice'){const el=proPrice;a=el?`Pro is ${el} for a month or $3.99 a month if you take 12 months. The 12 months are paid together, once, and nothing renews by itself.`:'The Pro price is not announced yet. The Studio itself stays free.'}
   return{e,a,rel:NEXT[e.id]||g.slice(0,3).map(x=>x.id)}}
  const proPrice='$6.99';
  // ---- look
