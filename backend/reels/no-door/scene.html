@@ -4,7 +4,9 @@
 #cap span{display:inline-block;white-space:nowrap}#cap .v{color:#6A3DF5}#cap .o{color:#FF5B3A}
 #sub{position:absolute;left:0;right:0;top:560px;text-align:center;display:none}#sub b{display:inline-block;background:#15131A;color:#FBF9F5;font:800 40px Inter;letter-spacing:1px;padding:16px 34px;border-radius:99px}
 #hd{position:absolute;left:0;right:0;bottom:290px;text-align:center;font:700 28px Inter;letter-spacing:5px;color:#15131A;opacity:.6}
-</style><script type="importmap">{"imports":{"three":"/teaser3/node_modules/three/build/three.module.js","three/addons/":"/teaser3/node_modules/three/examples/jsm/"}}</script></head><body><canvas id="c" width="1080" height="1920"></canvas><div id="tp"></div><div id="cap"></div><div id="sub"></div><div id="hd">@VIBE_STUDIO1</div>
+#ph{position:absolute;inset:0;overflow:hidden;display:none}#ph img{position:absolute;left:50%;top:0;height:2000px;transform-origin:50% 62%}#ph i{position:absolute;left:0;right:0;text-align:center;font-style:normal}#ph .p b{display:inline-block;background:#FFC43C;color:#15131A;font:900 46px "Inter Display";letter-spacing:0;padding:18px 36px;border-radius:99px}#ph .p{top:930px}#ph .k{bottom:288px;font:700 24px Inter;letter-spacing:.5px;color:#FBF9F5;text-shadow:0 1px 8px #15131A,0 0 3px #15131A}#ph .f{position:absolute;inset:0;background:#FBF9F5}
+body.ph #cap,body.ph #cap .v{color:#FBF9F5;text-shadow:0 4px 26px rgba(21,19,26,.35)}body.ph #cap .v{color:#FFC43C}body.ph #hd{display:none}
+body.ink #cap{color:#FBF9F5}body.ink #cap .v{color:#C9B8FF}body.ink #hd{color:#FBF9F5}</style><script type="importmap">{"imports":{"three":"/teaser3/node_modules/three/build/three.module.js","three/addons/":"/teaser3/node_modules/three/examples/jsm/"}}</script></head><body><canvas id="c" width="1080" height="1920"></canvas><div id="tp"></div><div id="ph"><img src="town_v.jpg"><i class="p"><b>THE REAL TOWN ↓</b></i><i class="k">PHOTO: OMAR HOFTUN · CC BY-SA 3.0 · CROPPED, SKY EXTENDED</i><div class="f"></div></div><div id="cap"></div><div id="sub"></div><div id="hd">@VIBE_STUDIO1</div>
 <script type="module">
 import * as THREE from 'three';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
@@ -63,7 +65,10 @@ const dots=Array.from({length:20},(_,i)=>{const g=new THREE.Group();scene.add(g)
 const roofY=(x,z)=>{const i=Math.round(x/HW),j=Math.round(z/HD);if(!i&&!j)return HH+.18;const h=HS.find(q=>q.i==i&&q.j==j);return h?h.h+.18:0};
 const PATH=[[-3*HW,-1.0],[-2*HW,-1.0],[-1*HW,-1.0],[.9,-1.0]],along=u=>{u=cl(u)*3;const i=Math.min(2,u|0),f=u-i,a=PATH[i],b=PATH[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
 const capEl=document.getElementById('cap'),sub=document.getElementById('sub');
-window.seek=t=>{const az=(45+key(E.az,t))*Math.PI/180,el=key(E.el,t)*Math.PI/180,Hh=key(E.H,t),sy=key(E.sy,t),cy=key(E.cy,t),cx=key(E.cx,t),K=12,k=K/Hh;
+const ph=document.getElementById('ph'),pim=ph.querySelector('img'),pp=ph.querySelector('.p'),pf=ph.querySelector('.f'),tp=document.getElementById('tp');await pim.decode();
+const bgA=[201,184,255],bgB=[21,19,26];
+window.seek=t=>{const ik=io((t-E.ink)/.22)*(1-io((t-E.inkout)/.45)),bg=bgA.map((v,i)=>Math.round(v+(bgB[i]-v)*ik)),bs=bg.join(',');R.setClearColor(new THREE.Color(`rgb(${bs})`));tp.style.background=`linear-gradient(180deg,rgb(${bs}) 0,rgba(${bs},.94) 27%,rgba(${bs},0) 40%)`;
+ const P=t>=E.photo&&t<E.photo2;ph.style.display=P?'block':'none';document.body.className=P?'ph':ik>.5?'ink':'';if(P){const u=t-E.photo;pim.style.transform=`translateX(-50%) scale(${1.02+.03*u+.16*(1-ex(u/.5))})`;pp.style.transform=`scale(${bk((u-.25)/.35)})`;pf.style.opacity=.75*(1-cl(u/.14))}const az=(45+key(E.az,t))*Math.PI/180,el=key(E.el,t)*Math.PI/180,Hh=key(E.H,t),sy=key(E.sy,t),cy=key(E.cy,t),cx=key(E.cx,t),K=12,k=K/Hh;
  cam.top=K/2;cam.bottom=-K/2;cam.left=-K*W/H/2;cam.right=K*W/H/2;cam.updateProjectionMatrix();scene.scale.setScalar(k);
  const dir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),up=new THREE.Vector3(-Math.sin(el)*Math.sin(az),Math.cos(el),-Math.sin(el)*Math.cos(az));
  const tg=new THREE.Vector3(cx*k,cy*k,0).addScaledVector(up,(sy-.5)*K);cam.position.copy(tg).addScaledVector(dir,700);cam.up.copy(up);cam.lookAt(tg);cam.updateMatrixWorld();

@@ -32,7 +32,10 @@ add(FX,wh(.9,250,3500),E['crowd']-.1,.16)
 for i in range(40):add(FX,thud(300+R.uniform(0,250),.05,70),E['crowd']+R.uniform(0,2.6),.07,R.uniform(-.8,.8))
 # a soft murmur of people, filtered noise only
 u=tt(3.6);add(FX,f(nz(3.6),250,900)*(.5+.5*np.abs(np.sin(u*9)*np.sin(u*5.3)))*np.sin(np.pi*u/3.6),E['crowd']+.2,.05)
-add(FX,wh(.7,200,2000),E['sink'],.18);rub(E['open'],E['open']+.9,.10);pop(E['open']+.62,75,.5,-.3);pop(E['open']+.78,80,.5,.3)
+add(FX,rise(.45,400,2500),E['photo']-.45,.30);add(FX,thud(58,.9,5),E['photo'],.75)
+for q in (0,.085):add(FX,f(nz(.05),1500,9000)*np.exp(-tt(.05)*110),E['photo']+q,.5)
+add(FX,wh(.5,200,2500),E['photo2']-.3,.2);add(FX,thud(41,2.2,2.2),E['ink'],.9);add(FX,wh(.6,120,900),E['ink']-.35,.3)
+add(FX,wh(.7,200,2000),E['sink'],.12);rub(E['open'],E['open']+.9,.10);pop(E['open']+.62,75,.5,-.3);pop(E['open']+.78,80,.5,.3)
 fire=f(nz(8.4),300,3000)*.05;
 for _ in range(90):
     q=int(R.uniform(0,8.2)*SR);fire[q:q+400]+=R.normal(size=400)*np.exp(-np.arange(400)/60)*R.uniform(.1,.5)
@@ -45,7 +48,7 @@ rub(E['close']-.45,E['close']+.3,.18);pop(E['close']+.45,80,.55,-.2);pop(E['clos
 m=librosa.load('m/scoring_Desert Fox Underscore.mp3',sr=SR,mono=False,offset=46,duration=T+1.5)[0].T
 x=int(1.5*SR);w=np.linspace(0,1,x)[:,None];M=m[:n].copy();M[:x]=m[:x]*np.sqrt(w)+m[n:n+x]*np.sqrt(1-w);M/=np.sqrt((M**2).mean())
 env=np.convolve(np.abs(VO[:,0]),np.ones(6000)/6000,'same');duck=1-.5*np.clip(env/.03,0,1);duck=np.convolve(duck,np.ones(4800)/4800,'same')
-quiet=np.interp(np.arange(n)/SR,[0,E['dig']-.2,E['dig']+.2,E['close']-.3,E['close']+.5,T],[1,1,.35,.35,1,1])
+quiet=np.interp(np.arange(n)/SR,[0,E['ink']-.1,E['ink']+.1,E['dig']-.2,E['dig']+.2,E['close']-.3,E['close']+.5,T],[1,1,.55,.55,.35,.35,1,1])
 y=VO+FX*.62+M*.052*(duck*quiet)[:,None]
 # master on three turns of the loop, keep the middle one, so the join is silent
 import subprocess
