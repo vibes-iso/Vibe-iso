@@ -1,0 +1,1 @@
+From github.com/artemnovitckii/claude-animation-skills (MIT). vibe-map-demo.py is ours: map pin scene.
